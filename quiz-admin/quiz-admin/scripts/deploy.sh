@@ -90,8 +90,8 @@ migration_user="${migration_user%%:*}"
 
 pg_dump_version="$(pg_dump --version)"
 pg_restore_version="$(pg_restore --version)"
-[[ "$pg_dump_version" =~ PostgreSQL\)[[:space:]]+18([.][0-9]+)?$ ]] || fail "pg_dump must be PostgreSQL 18 (found: $pg_dump_version)."
-[[ "$pg_restore_version" =~ PostgreSQL\)[[:space:]]+18([.][0-9]+)?$ ]] || fail "pg_restore must be PostgreSQL 18 (found: $pg_restore_version)."
+[[ "$pg_dump_version" == *"PostgreSQL) 18."* ]] || fail "pg_dump must be PostgreSQL 18 (found: $pg_dump_version)."
+[[ "$pg_restore_version" == *"PostgreSQL) 18."* ]] || fail "pg_restore must be PostgreSQL 18 (found: $pg_restore_version)."
 backup_database_url="$(strip_prisma_database_url_parameters "$database_url")"
 [[ -n "$backup_database_url" ]] || fail "DATABASE_URL is empty after removing Prisma-only parameters."
 
