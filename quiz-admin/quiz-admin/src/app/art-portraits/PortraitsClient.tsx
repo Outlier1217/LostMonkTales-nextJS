@@ -5,6 +5,7 @@ import Link from 'next/link'
 import { Phone } from 'lucide-react'
 import { PORTRAIT_CATEGORIES } from '@/lib/portrait-categories'
 import LiveSearch from '@/components/public/LiveSearch'
+import { ShareButton } from '@/components/public/ShareButton'
 
 type Portrait = { id: string; title: string; description: string | null; image: string; category: string }
 
@@ -62,13 +63,22 @@ export default function PortraitsClient({ portraits, query }: { portraits: Portr
       ) : (
         <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-5">
           {filtered.map((p) => (
-            <Link key={p.id} href={`/art-portraits/${p.id}`} className="group block">
-              <div className="aspect-[3/4] rounded-lg overflow-hidden border border-gray-800 bg-gray-900">
-                <img src={p.image} alt={p.title} className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300" />
+            <article key={p.id} className="group">
+              <Link href={`/art-portraits/${p.id}`} className="block">
+                <div className="aspect-[3/4] rounded-lg overflow-hidden border border-gray-800 bg-gray-900">
+                  <img src={p.image} alt={p.title} className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300" />
+                </div>
+                <p className="text-sm text-gray-300 mt-2 truncate">{p.title}</p>
+                {p.description && <p className="mt-1 line-clamp-2 text-xs leading-5 text-gray-500">{p.description}</p>}
+              </Link>
+              <div className="mt-2">
+                <ShareButton
+                  title={p.title}
+                  url={`/art-portraits/${p.id}`}
+                  className="inline-flex items-center gap-2 rounded-full border border-gray-700 px-3 py-1.5 text-xs text-gray-200 transition hover:border-violet-400 hover:text-white"
+                />
               </div>
-              <p className="text-sm text-gray-300 mt-2 truncate">{p.title}</p>
-              {p.description && <p className="mt-1 line-clamp-2 text-xs leading-5 text-gray-500">{p.description}</p>}
-            </Link>
+            </article>
           ))}
         </div>
       )}

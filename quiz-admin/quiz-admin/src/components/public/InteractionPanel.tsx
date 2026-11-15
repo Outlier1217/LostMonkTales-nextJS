@@ -1,8 +1,8 @@
 'use client'
 
-import { Heart, MessageCircle, Share2 } from 'lucide-react'
+import { Heart, MessageCircle } from 'lucide-react'
 import { useEffect, useState } from 'react'
-import { shareLink } from '@/lib/share'
+import { ShareButton } from '@/components/public/ShareButton'
 
 type TargetType = 'BLOG' | 'QUIZ' | 'COURSE' | 'ARTWORK' | 'PORTRAIT'
 type Comment = { id: string; body: string; user: { id: string }; replies?: Comment[] }
@@ -15,7 +15,6 @@ export function InteractionPanel({ targetType, targetId, title, result, shareOnl
   const [body, setBody] = useState('')
   const [replyTo, setReplyTo] = useState<string | null>(null)
   const [error, setError] = useState('')
-  const [shareError, setShareError] = useState(false)
 
   async function load() {
     const response = await fetch(`/api/interactions?targetType=${targetType}&targetId=${targetId}`)
@@ -48,17 +47,8 @@ export function InteractionPanel({ targetType, targetId, title, result, shareOnl
     if (ok) { setBody(''); setReplyTo(null); await load() }
   }
 
-  async function share() {
-    setShareError(false)
-    try {
-      await shareLink(title, `Take a look at ${title}`)
-    } catch {
-      setShareError(true)
-    }
-  }
-
   if (shareOnly) {
-    return <button type="button" onClick={share} className="inline-flex items-center gap-2 rounded-full border border-[#c7b7a5] px-4 py-2 text-sm text-[#171310]"><Share2 className="h-4 w-4" />{shareError ? 'Share failed' : 'Share'}</button>
+    return <ShareButton title={title} />
   }
 
   const author = () => 'Member'
@@ -75,9 +65,9 @@ export function InteractionPanel({ targetType, targetId, title, result, shareOnl
       <div className="flex flex-wrap gap-3">
         <button type="button" onClick={toggleLike} className={`inline-flex items-center gap-2 rounded-full border px-4 py-2 text-sm ${liked ? 'border-[#f2801c] bg-[#f9e9d2] text-[#ca6706]' : 'border-[#c7b7a5]'}`}><Heart className="h-4 w-4" fill={liked ? 'currentColor' : 'none'} />{likes} {likes === 1 ? 'Like' : 'Likes'}</button>
         <button type="button" onClick={() => document.getElementById(`comment-${targetId}`)?.focus()} className="inline-flex items-center gap-2 rounded-full border border-[#c7b7a5] px-4 py-2 text-sm"><MessageCircle className="h-4 w-4" />Comment</button>
-        <button type="button" onClick={share} className="inline-flex items-center gap-2 rounded-full border border-[#c7b7a5] px-4 py-2 text-sm"><Share2 className="h-4 w-4" />Share</button>
+        <ShareButton title={title} />
       </div>
-      {(error || shareError) && <p className="mt-3 text-sm text-red-700">{shareError ? 'Unable to share this link. Please try again.' : error}</p>}
+      {error && <p className="mt-3 text-sm text-red-700">{error}</p>}
       <div className="mt-6">
         <h2 className="font-serif text-2xl text-[#171310]">Comments</h2>
         <div className="mt-4 flex gap-2">

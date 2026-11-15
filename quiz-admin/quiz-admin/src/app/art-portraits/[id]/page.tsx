@@ -1,7 +1,7 @@
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import { prisma } from '@/lib/db'
-import { InteractionPanel } from '@/components/public/InteractionPanel'
+import { ShareButton } from '@/components/public/ShareButton'
 
 export const dynamic = 'force-dynamic'
 
@@ -30,7 +30,13 @@ export default async function PortraitDetailPage({ params }: { params: { id: str
         <h1 className="mt-2 text-2xl font-semibold text-white md:text-3xl">{portrait.title}</h1>
         {portrait.description && <p className="mt-2 max-w-2xl text-sm leading-6 text-white/80">{portrait.description}</p>}
       </div>
-      <div className="absolute right-4 top-4 md:right-8 md:top-8"><InteractionPanel targetType="PORTRAIT" targetId={portrait.id} title={portrait.title} shareOnly /></div>
+      <div className="absolute right-4 top-4 md:right-8 md:top-8">
+        <ShareButton
+          title={portrait.title}
+          url={`/art-portraits/${portrait.id}`}
+          className="inline-flex items-center gap-2 rounded-full border border-white/20 bg-black/60 px-4 py-2 text-sm text-white backdrop-blur transition-colors hover:bg-white hover:text-black"
+        />
+      </div>
     </main>
   )
 }

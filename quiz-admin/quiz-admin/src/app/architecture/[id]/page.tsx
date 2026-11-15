@@ -2,6 +2,7 @@ import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import { prisma } from '@/lib/db'
 import { ZoomableImage } from '@/components/public/ZoomableImage'
+import { ShareButton } from '@/components/public/ShareButton'
 
 export const dynamic = 'force-dynamic'
 
@@ -48,6 +49,9 @@ export default async function ArchitectureDetailPage({ params }: { params: { id:
 
             <h1 className="lm-display text-4xl leading-tight text-[#171310] md:text-5xl">{project.title}</h1>
             <p className="mt-5 text-base leading-7 text-[#5f564f]">{project.description || 'Designing atmosphere, proportion, and lived experience.'}</p>
+            <div className="mt-6">
+              <ShareButton title={project.title} url={`/architecture/${project.id}`} />
+            </div>
 
             <div className="mt-8 grid gap-4 sm:grid-cols-2">
               {project.size && (

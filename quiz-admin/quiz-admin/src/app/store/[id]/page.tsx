@@ -17,6 +17,7 @@ export default async function StoreItemPage({ params }: { params: { id: string }
   if (!artwork || !artwork.isPublished) notFound()
 
   const images = (artwork.images as string[]) || []
+  const imageGallery = images.map((src, index) => ({ src, alt: `${artwork.title} ${index + 1}` }))
 
   return (
     <main className="lm-page">
@@ -35,6 +36,8 @@ export default async function StoreItemPage({ params }: { params: { id: string }
                     src={image}
                     alt={`${artwork.title} ${index + 1}`}
                     className="h-full min-h-[220px] rounded-[1.2rem]"
+                    images={imageGallery}
+                    index={index}
                   />
                 ))}
               </div>

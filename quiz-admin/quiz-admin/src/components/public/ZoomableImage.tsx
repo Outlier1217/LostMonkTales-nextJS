@@ -1,31 +1,46 @@
 'use client'
 
 import { useEffect, useState } from 'react'
-import { Minus, Plus, RotateCcw, X } from 'lucide-react'
+import { ChevronLeft, ChevronRight, Minus, Plus, RotateCcw, X } from 'lucide-react'
 
 interface ZoomableImageProps {
   src: string
   alt: string
   className?: string
+  images?: { src: string; alt: string }[]
+  index?: number
 }
 
-export function ZoomableImage({ src, alt, className = '' }: ZoomableImageProps) {
+export function ZoomableImage({ src, alt, className = '', images, index = 0 }: ZoomableImageProps) {
   const [open, setOpen] = useState(false)
   const [scale, setScale] = useState(1)
+  const [activeIndex, setActiveIndex] = useState(index)
+  const gallery = images?.length ? images : [{ src, alt }]
+  const activeImage = gallery[activeIndex]
 
   useEffect(() => {
     if (!open) return
 
     function handleKeyDown(event: KeyboardEvent) {
       if (event.key === 'Escape') setOpen(false)
+      if (gallery.length > 1 && (event.key === 'ArrowLeft' || event.key === 'ArrowRight')) {
+        event.preventDefault()
+        setActiveIndex(value => (value + (event.key === 'ArrowRight' ? 1 : -1) + gallery.length) % gallery.length)
+        setScale(1)
+      }
     }
 
     window.addEventListener('keydown', handleKeyDown)
     return () => window.removeEventListener('keydown', handleKeyDown)
-  }, [open])
+  }, [open, gallery.length])
 
   function close() {
     setOpen(false)
+    setScale(1)
+  }
+
+  function changeImage(direction: -1 | 1) {
+    setActiveIndex(value => (value + direction + gallery.length) % gallery.length)
     setScale(1)
   }
 
@@ -33,7 +48,10 @@ export function ZoomableImage({ src, alt, className = '' }: ZoomableImageProps) 
     <>
       <button
         type="button"
-        onClick={() => setOpen(true)}
+        onClick={() => {
+          setActiveIndex(index)
+          setOpen(true)
+        }}
         className={`group relative block w-full cursor-zoom-in overflow-hidden ${className}`}
         aria-label={`Open ${alt} for zoom`}
       >
@@ -45,7 +63,7 @@ export function ZoomableImage({ src, alt, className = '' }: ZoomableImageProps) 
           className="fixed inset-0 z-50 flex items-center justify-center bg-black/85 p-4"
           role="dialog"
           aria-modal="true"
-          aria-label={`${alt} image viewer`}
+          aria-label={`${activeImage.alt} image viewer`}
           onClick={close}
         >
           <div className="absolute right-4 top-4 flex items-center gap-2">
@@ -99,12 +117,41 @@ export function ZoomableImage({ src, alt, className = '' }: ZoomableImageProps) 
 
           <div className="max-h-full max-w-full overflow-auto" onClick={event => event.stopPropagation()}>
             <img
-              src={src}
-              alt={alt}
+              src={activeImage.src}
+              alt={activeImage.alt}
               className="max-h-[90vh] max-w-[90vw] object-contain transition-transform duration-200"
               style={{ transform: `scale(${scale})` }}
             />
           </div>
+          {gallery.length > 1 && (
+            <>
+              <button
+                type="button"
+                onClick={event => {
+                  event.stopPropagation()
+                  changeImage(-1)
+                }}
+                className="absolute left-4 top-1/2 -translate-y-1/2 rounded-full bg-white/10 p-3 text-white hover:bg-white/20"
+                aria-label={`Previous image, ${activeIndex + 1} of ${gallery.length}`}
+              >
+                <ChevronLeft className="h-7 w-7" />
+              </button>
+              <button
+                type="button"
+                onClick={event => {
+                  event.stopPropagation()
+                  changeImage(1)
+                }}
+                className="absolute right-4 top-1/2 -translate-y-1/2 rounded-full bg-white/10 p-3 text-white hover:bg-white/20"
+                aria-label={`Next image, ${activeIndex + 1} of ${gallery.length}`}
+              >
+                <ChevronRight className="h-7 w-7" />
+              </button>
+              <span className="absolute bottom-4 left-1/2 -translate-x-1/2 rounded-full bg-black/60 px-3 py-1 text-sm text-white">
+                {activeIndex + 1} / {gallery.length}
+              </span>
+            </>
+          )}
         </div>
       )}
     </>
