@@ -40,6 +40,15 @@ export default function StoreClient({
           <Link href="/art-portraits" className="text-sm font-medium text-[#171310] underline-offset-4 hover:text-[#ca6706] hover:underline">Browse portraits →</Link>
         </div>
 
+        <div className="mb-10 rounded-[1.75rem] border border-[#e5cda9] bg-[#f1e5d2] p-6 md:flex md:items-center md:justify-between md:gap-8 md:p-8">
+          <div className="max-w-2xl">
+            <p className="lm-mono text-[0.65rem] uppercase tracking-[0.16em] text-[#a65a12]">For digital creators</p>
+            <h2 className="lm-display mt-2 text-3xl text-[#171310] md:text-4xl">Have something valuable to share?</h2>
+            <p className="mt-3 text-sm leading-6 text-[#5f564f]">Open your own merchant store on LM Store. Apply for approval and reach customers with your digital products.</p>
+          </div>
+          <Link href="/merchant/register" className="mt-5 inline-flex shrink-0 items-center justify-center rounded-full bg-[#171310] px-6 py-3 text-sm font-semibold text-[#f7f2eb] transition hover:bg-[#3a2d23] md:mt-0">Become a Merchant <span className="ml-2">→</span></Link>
+        </div>
+
         {/* Category Filter */}
         <div className="mb-8 flex flex-wrap gap-2">
           <button
