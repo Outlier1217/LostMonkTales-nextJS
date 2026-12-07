@@ -3,6 +3,7 @@
 import Image from 'next/image'
 import Link from 'next/link'
 import { useEffect, useState } from 'react'
+import { usePathname, useRouter } from 'next/navigation'
 import { createPortal } from 'react-dom'
 import { Menu, X, UserCircle2 } from 'lucide-react'
 
@@ -26,6 +27,8 @@ type UserState = {
 }
 
 export function SiteHeader() {
+  const router = useRouter()
+  const pathname = usePathname()
   const [menuOpen, setMenuOpen] = useState(false)
   const [authOpen, setAuthOpen] = useState(false)
   const [authMode, setAuthMode] = useState<'signin' | 'signup'>('signin')
@@ -45,7 +48,13 @@ export function SiteHeader() {
 
   useEffect(() => {
     fetchUser()
-  }, [])
+    const params = new URLSearchParams(window.location.search)
+    const requestedAuth = params.get('auth')
+    if (requestedAuth === 'signin' || requestedAuth === 'signup') {
+      setAuthMode(requestedAuth)
+      setAuthOpen(true)
+    }
+  }, [pathname])
 
   async function fetchUser() {
     try {
@@ -108,6 +117,10 @@ export function SiteHeader() {
       setImageFile(null)
       setImagePreview('')
       await fetchUser()
+      const next = new URLSearchParams(window.location.search).get('next')
+      if (next && next.startsWith('/') && !next.startsWith('//')) {
+        router.push(next)
+      }
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Something went wrong')
     } finally {
