@@ -24,7 +24,7 @@ export default async function AdminMerchantsPage() {
         <div className="mt-3 flex flex-wrap gap-x-5 gap-y-1 text-xs text-gray-500"><span>Support: {merchant.supportEmail || '—'}</span><span>Phone: {merchant.supportPhone || '—'}</span><span>Sales: {merchant.salesChannel}</span><span>Type: {merchant.businessType}</span><span>Applied: {merchant.createdAt.toLocaleString('en-IN')}</span></div>
         {merchant.websiteUrl && <a href={merchant.websiteUrl} target="_blank" rel="noreferrer" className="mt-2 inline-block text-xs text-violet-400 hover:text-violet-300">{merchant.websiteUrl}</a>}
         {merchant.rejectionReason && <p className="mt-3 text-sm text-red-300">Previous reason: {merchant.rejectionReason}</p>}
-        <MerchantReviewActions id={merchant.id} status={merchant.status} />
+        <MerchantReviewActions id={merchant.id} status={merchant.status} commissionRate={merchant.commissionRate === null ? null : Number(merchant.commissionRate)} />
       </article>)}
     </div>}
   </div>
