@@ -1,6 +1,6 @@
 import Link from 'next/link'
 import Image from 'next/image'
-import { LayoutDashboard, ListChecks, Palette, FileText, Building2, Image as ImageIcon, MessageSquare, Users, GraduationCap, Sparkles, Info, Store } from 'lucide-react'
+import { LayoutDashboard, ListChecks, Palette, FileText, Building2, Image as ImageIcon, MessageSquare, Users, GraduationCap, Sparkles, Info, Store, Package } from 'lucide-react'
 import LogoutButton from "@/components/ui/LogoutButton"
 
 export default function AdminLayout({ children }: { children: React.ReactNode }) {
@@ -56,6 +56,11 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
           className="flex items-center gap-3 px-3 py-2 rounded-lg text-sm text-gray-400 hover:text-white hover:bg-[#2a211d] transition-all">
           <Store className="w-4 h-4" />
           Merchant applications
+        </Link>
+        <Link href="/admin/digital-products"
+          className="flex items-center gap-3 px-3 py-2 rounded-lg text-sm text-gray-400 hover:text-white hover:bg-[#2a211d] transition-all">
+          <Package className="w-4 h-4" />
+          Digital products
         </Link>
         <Link href="/admin/portraits"
           className="flex items-center gap-3 px-3 py-2 rounded-lg text-sm
