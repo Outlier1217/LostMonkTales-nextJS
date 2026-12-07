@@ -1,0 +1,12 @@
+import Link from 'next/link'
+import Script from 'next/script'
+import { notFound } from 'next/navigation'
+import { prisma } from '@/lib/db'
+import CheckoutButton from './CheckoutButton'
+export const dynamic='force-dynamic'
+export default async function DigitalProductPage({params}:{params:{slug:string}}){
+ const product=await prisma.digitalProduct.findFirst({where:{slug:params.slug,status:'APPROVED',salesChannel:{in:['CHECKOUT','BOTH']},merchant:{status:'APPROVED'}},select:{id:true,title:true,description:true,category:true,price:true,currency:true,coverImageUrl:true,salesChannel:true,merchant:{select:{storeName:true,supportEmail:true,supportPhone:true,websiteUrl:true}}}})
+ if(!product)notFound()
+ const checkoutEnabled=product.salesChannel==='CHECKOUT'||product.salesChannel==='BOTH'
+ return <main className="lm-page"><Script src="https://checkout.razorpay.com/v1/checkout.js" strategy="afterInteractive"/><div className="section-shell py-12 md:py-16"><Link href="/store" className="text-sm underline">← Back to LM Store</Link><div className="mx-auto mt-8 grid max-w-5xl gap-10 md:grid-cols-2">{product.coverImageUrl?<img src={product.coverImageUrl} alt={product.title} className="w-full rounded-3xl object-cover"/>:<div className="flex min-h-72 items-center justify-center rounded-3xl bg-[#f1e5d2] text-6xl text-[#a65a12]">✦</div>}<div><p className="text-xs uppercase tracking-widest text-[#a65a12]">{product.category.replaceAll('_',' ')}</p><h1 className="lm-display mt-3 text-4xl text-[#171310]">{product.title}</h1><p className="mt-3 text-sm text-[#71665d]">By {product.merchant.storeName}</p><p className="mt-6 whitespace-pre-wrap text-base leading-8 text-[#5f564f]">{product.description}</p><p className="mt-8 text-3xl font-semibold text-[#171310]">₹{Number(product.price).toFixed(2)} <span className="text-sm">{product.currency}</span></p>{checkoutEnabled&&<div className="mt-6"><CheckoutButton productId={product.id} productTitle={product.title}/></div>}{(product.merchant.supportEmail||product.merchant.supportPhone)&&<div className="mt-8 border-t border-[#eadbc0] pt-5"><p className="text-sm font-semibold">Questions about this product?</p>{product.merchant.supportEmail&&<a className="mt-2 block text-sm underline" href={'mailto:'+product.merchant.supportEmail}>Contact seller by email</a>}{product.merchant.supportPhone&&<a className="mt-2 block text-sm underline" href={'https://wa.me/'+product.merchant.supportPhone.replace(/\\D/g,'')}>Contact seller by phone</a>}</div>}</div></div></div></main>
+}
