@@ -40,7 +40,7 @@ export async function POST(request: Request) {
     if (description.length < 20 || description.length > 5000) return NextResponse.json({ error: 'Description must be 20–5,000 characters.' }, { status: 400 })
     if (!categories.includes(category as typeof categories[number])) return NextResponse.json({ error: 'Choose a valid product category.' }, { status: 400 })
     if (!Number.isFinite(price) || price < 0 || price > 10000000 || !/^\\d{1,8}(\\.\\d{1,2})?$/.test(priceText)) return NextResponse.json({ error: 'Enter a valid price with up to two decimal places.' }, { status: 400 })
-    if (!channels.includes(salesChannel as typeof channels[number])) return NextResponse.json({ error: 'Choose a valid sales channel.' }, { status: 400 })
+    if (!channels.includes(salesChannel as typeof channels[number]) || (merchant.salesChannel !== 'BOTH' && salesChannel !== merchant.salesChannel)) return NextResponse.json({ error: 'The selected sales channel is not enabled for your merchant account.' }, { status: 400 })
     if (!(file instanceof File) || !productFileTypes[file.type] || file.size < 1 || file.size > productMaxFileSize()) return NextResponse.json({ error: 'Unsupported file. Allowed: PDF, ZIP, Office documents, EPUB and TXT, within the upload limit.' }, { status: 400 })
     const root = await prepareProductStorage()
     await assertProductStorageCapacity(root, file.size)
