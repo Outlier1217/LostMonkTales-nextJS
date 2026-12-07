@@ -1,0 +1,8 @@
+'use client'
+import { useState } from 'react'
+declare global { interface Window { Razorpay?: new (options: Record<string, unknown>) => { open: () => void } } }
+export default function CheckoutButton({productId,productTitle}:{productId:string;productTitle:string}){
+ const [busy,setBusy]=useState(false);const [message,setMessage]=useState('')
+ async function checkout(){setBusy(true);setMessage('');try{if(!window.Razorpay)throw new Error('Razorpay Checkout did not load. Please refresh the page.');const response=await fetch('/api/store/checkout',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({productId})});const order=await response.json();if(!response.ok)throw new Error(order.error||'Unable to start checkout');const razorpay=new window.Razorpay({key:order.keyId,amount:order.amount,currency:order.currency,name:'Lost Monk Tales',description:order.productName,order_id:order.orderId,handler:async(payment:Record<string,string>)=>{const verify=await fetch('/api/store/checkout/verify',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payment)});const result=await verify.json();if(!verify.ok)throw new Error(result.error||'Payment verification failed');window.location.href='/store/orders/'+result.orderId},modal:{ondismiss:()=>setMessage('Checkout was closed. You can try again.')},theme:{color:'#171310'}});razorpay.open()}catch(e){setMessage(e instanceof Error?e.message:'Checkout failed')}finally{setBusy(false)}}
+ return <div><button onClick={checkout} disabled={busy} className="rounded-full bg-[#171310] px-7 py-3 font-semibold text-white disabled:opacity-50">{busy?'Preparing checkout…':'Buy now'}</button>{message&&<p role="status" className="mt-3 text-sm text-red-700">{message}</p>}</div>
+}
