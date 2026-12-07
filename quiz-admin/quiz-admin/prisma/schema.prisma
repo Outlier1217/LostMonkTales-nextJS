@@ -46,6 +46,23 @@ enum MerchantBusinessType {
   DIGITAL
 }
 
+enum DigitalProductCategory {
+  EBOOK
+  TEMPLATE
+  DESIGN_ASSET
+  SOFTWARE
+  DOCUMENT
+  OTHER
+}
+
+enum DigitalProductStatus {
+  DRAFT
+  PENDING_REVIEW
+  APPROVED
+  REJECTED
+  ARCHIVED
+}
+
 enum LessonType {
   TEXT
   YOUTUBE
@@ -518,7 +535,39 @@ model Merchant {
   createdAt        DateTime             @default(now())
   updatedAt        DateTime             @updatedAt
   user             User                 @relation(fields: [userId], references: [id], onDelete: Cascade)
+  products         DigitalProduct[]
 
   @@index([status, createdAt])
   @@map("merchants")
+}
+
+
+model DigitalProduct {
+  id               String                @id @default(cuid())
+  merchantId       String
+  title            String
+  slug             String
+  description      String
+  category         DigitalProductCategory
+  price            Decimal               @db.Decimal(10, 2)
+  currency         String                @default("INR")
+  salesChannel     MerchantSalesChannel  @default(BOTH)
+  status           DigitalProductStatus  @default(DRAFT)
+  coverImageUrl    String?
+  originalFileName String
+  storageKey       String                @unique
+  mimeType         String
+  extension        String
+  fileSize         Int
+  rejectionReason  String?
+  reviewedAt       DateTime?
+  reviewedBy       String?
+  createdAt        DateTime              @default(now())
+  updatedAt        DateTime              @updatedAt
+  merchant         Merchant              @relation(fields: [merchantId], references: [id], onDelete: Cascade)
+
+  @@unique([merchantId, slug])
+  @@index([merchantId, status, createdAt])
+  @@index([status, createdAt])
+  @@map("digital_products")
 }
