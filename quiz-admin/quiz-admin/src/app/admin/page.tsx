@@ -57,6 +57,14 @@ export default async function AdminDashboard() {
 
       <div className="flex items-center justify-between rounded-2xl border border-gray-800 bg-gray-900 p-5">
         <div>
+          <h2 className="text-base font-semibold text-gray-200">LM Store merchants</h2>
+          <p className="mt-1 text-sm text-gray-500">Review seller applications and manage merchant access.</p>
+        </div>
+        <Link href="/admin/merchants" className="text-sm text-violet-400 hover:text-violet-300">Review applications →</Link>
+      </div>
+
+      <div className="flex items-center justify-between rounded-2xl border border-gray-800 bg-gray-900 p-5">
+        <div>
           <h2 className="text-base font-semibold text-gray-200">User activity</h2>
           <p className="mt-1 text-sm text-gray-500">Review profiles, bookmarks, and completed quiz results.</p>
         </div>
