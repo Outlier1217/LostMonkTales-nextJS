@@ -22,8 +22,8 @@ export async function POST(request: Request) {
     const response = await fetch('https://api.razorpay.com/v1/orders', { method: 'POST', headers: { Authorization: 'Basic ' + Buffer.from(keyId + ':' + keySecret).toString('base64'), 'Content-Type': 'application/json' }, body: JSON.stringify({ amount, currency: product.currency, receipt: localId.slice(0, 40), notes: { productId: product.id, userId: session.userId } }), cache: 'no-store' })
     const remote = await response.json()
     if (!response.ok || typeof remote.id !== 'string') throw new Error(remote.error?.description || 'Unable to create Razorpay order.')
-    const commissionAmount = Math.round(amount * rate) / 100
-    const merchantAmount = Math.round((amount - commissionAmount * 100)) / 100
+    const commissionAmount = Math.round((amount * rate) / 100) / 100
+    const merchantAmount = Math.round((Number(product.price) - commissionAmount) * 100) / 100
     await prisma.digitalProductOrder.create({ data: { id: localId, userId: session.userId, productId: product.id, merchantId: product.merchantId, amount: product.price, currency: product.currency, razorpayOrderId: remote.id, commissionRate: rate, commissionAmount, merchantAmount } })
     return NextResponse.json({ orderId: remote.id, amount: remote.amount, currency: remote.currency, keyId, productName: product.title, localOrderId: localId })
   } catch (error) {
