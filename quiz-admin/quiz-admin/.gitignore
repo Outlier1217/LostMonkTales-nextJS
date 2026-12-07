@@ -9,3 +9,4 @@ node_modules/
 *.tsbuildinfo
 db-backups/
 *.credentials
+uploads-private/
