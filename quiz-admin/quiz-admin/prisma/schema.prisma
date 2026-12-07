@@ -63,6 +63,13 @@ enum DigitalProductStatus {
   ARCHIVED
 }
 
+enum DigitalProductOrderStatus {
+  PENDING
+  PAID
+  FAILED
+  REFUNDED
+}
+
 enum LessonType {
   TEXT
   YOUTUBE
@@ -158,6 +165,7 @@ model User {
   quizAttempts  QuizAttempt[]
   enrollments   CourseEnrollment[]
   courseOrders  CourseOrder[]
+  digitalProductOrders DigitalProductOrder[]
   accessGrants  CourseAccessGrant[] @relation("GrantedUser")
   grantsMade    CourseAccessGrant[] @relation("GrantingAdmin")
   contentLikes  ContentLike[]
@@ -536,6 +544,7 @@ model Merchant {
   updatedAt        DateTime             @updatedAt
   user             User                 @relation(fields: [userId], references: [id], onDelete: Cascade)
   products         DigitalProduct[]
+  productOrders    DigitalProductOrder[]
 
   @@index([status, createdAt])
   @@map("merchants")
@@ -565,9 +574,37 @@ model DigitalProduct {
   createdAt        DateTime              @default(now())
   updatedAt        DateTime              @updatedAt
   merchant         Merchant              @relation(fields: [merchantId], references: [id], onDelete: Cascade)
+  orders           DigitalProductOrder[]
 
   @@unique([merchantId, slug])
   @@index([merchantId, status, createdAt])
   @@index([status, createdAt])
   @@map("digital_products")
+}
+
+
+model DigitalProductOrder {
+  id                String                    @id @default(cuid())
+  userId            String
+  productId         String
+  merchantId        String
+  amount            Decimal                   @db.Decimal(10, 2)
+  currency          String                    @default("INR")
+  status            DigitalProductOrderStatus @default(PENDING)
+  razorpayOrderId   String                    @unique
+  razorpayPaymentId String?                   @unique
+  commissionRate    Decimal?                  @db.Decimal(5, 2)
+  commissionAmount  Decimal?                  @db.Decimal(10, 2)
+  merchantAmount    Decimal?                  @db.Decimal(10, 2)
+  verifiedAt        DateTime?
+  createdAt         DateTime                  @default(now())
+  updatedAt         DateTime                  @updatedAt
+  user              User                      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  product           DigitalProduct            @relation(fields: [productId], references: [id], onDelete: Restrict)
+  merchant          Merchant                  @relation(fields: [merchantId], references: [id], onDelete: Restrict)
+
+  @@index([userId, status, createdAt])
+  @@index([productId, status])
+  @@index([merchantId, status, createdAt])
+  @@map("digital_product_orders")
 }
