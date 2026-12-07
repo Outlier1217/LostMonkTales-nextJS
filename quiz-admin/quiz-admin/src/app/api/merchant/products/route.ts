@@ -51,6 +51,34 @@ export async function POST(request: Request) {
     const baseSlug = slugify(title)
     const slug = baseSlug + '-' + randomUUID().slice(0, 8)
     const safeOriginalName = file.name.split('').map((character) => /[a-zA-Z0-9._ -]/.test(character) ? character : '_').join('').slice(0, 180) || 'digital-product.' + extension
+    const product = await prisma.digitalProduct.create({
+      data: {
+        merchantId: merchant.id,
+        title,
+        slug,
+        description,
+        category: category as typeof categories[number],
+        price,
+        currency: 'INR',
+        salesChannel: salesChannel as typeof channels[number],
+        status: 'PENDING_REVIEW',
+        originalFileName: safeOriginalName,
+        storageKey,
+        mimeType: file.type,
+        extension,
+        fileSize: file.size,
+      },
+      select: {
+        id: true,
+        title: true,
+        category: true,
+        price: true,
+        currency: true,
+        salesChannel: true,
+        status: true,
+        createdAt: true,
+      },
+    })
     return NextResponse.json({ success: true, product }, { status: 201 })
   } catch (error) {
     if (storedPath) await unlink(storedPath).catch(() => undefined)
