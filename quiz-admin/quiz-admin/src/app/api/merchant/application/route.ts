@@ -4,7 +4,7 @@ import { prisma } from '@/lib/db'
 
 function slugify(value: string) {
   return value.toLowerCase().trim().normalize('NFKD')
-    .replace(/[\\u0300-\\u036f]/g, '')
+    .replace(/[\u0300-\u036f]/g, '')
     .replace(/[^a-z0-9]+/g, '-')
     .replace(/^-|-$/g, '')
 }
@@ -51,7 +51,7 @@ export async function POST(request: Request) {
     if (description.length > 1000) {
       return NextResponse.json({ error: 'Description must be 1,000 characters or fewer.' }, { status: 400 })
     }
-    if (supportEmail && !/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(supportEmail)) {
+    if (supportEmail && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(supportEmail)) {
       return NextResponse.json({ error: 'Please enter a valid support email.' }, { status: 400 })
     }
     if (websiteUrl) {
