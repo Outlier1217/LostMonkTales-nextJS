@@ -3,7 +3,7 @@
 import Image from 'next/image'
 import Link from 'next/link'
 import { useEffect, useState } from 'react'
-import { useRouter } from 'next/navigation'
+import { usePathname, useRouter } from 'next/navigation'
 import { createPortal } from 'react-dom'
 import { Menu, X, UserCircle2 } from 'lucide-react'
 
@@ -28,6 +28,7 @@ type UserState = {
 
 export function SiteHeader() {
   const router = useRouter()
+  const pathname = usePathname()
   const [menuOpen, setMenuOpen] = useState(false)
   const [authOpen, setAuthOpen] = useState(false)
   const [authMode, setAuthMode] = useState<'signin' | 'signup'>('signin')
@@ -53,7 +54,7 @@ export function SiteHeader() {
       setAuthMode(requestedAuth)
       setAuthOpen(true)
     }
-  }, [])
+  }, [pathname])
 
   async function fetchUser() {
     try {
