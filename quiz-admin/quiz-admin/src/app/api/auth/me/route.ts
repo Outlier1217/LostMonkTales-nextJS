@@ -16,6 +16,9 @@ export async function GET() {
         email: true,
         phone: true,
         image: true,
+        merchant: {
+          select: { id: true, storeName: true, status: true },
+        },
       },
     })
 
