@@ -29,6 +29,23 @@ enum CourseStatus {
   PUBLISHED
 }
 
+enum MerchantStatus {
+  PENDING
+  APPROVED
+  REJECTED
+  SUSPENDED
+}
+
+enum MerchantSalesChannel {
+  DIRECT
+  CHECKOUT
+  BOTH
+}
+
+enum MerchantBusinessType {
+  DIGITAL
+}
+
 enum LessonType {
   TEXT
   YOUTUBE
@@ -129,6 +146,7 @@ model User {
   contentLikes  ContentLike[]
   comments      ContentComment[]
   contentShares ContentShare[]
+  merchant      Merchant?
 
   @@map("users")
 }
@@ -476,4 +494,31 @@ model QuizAttempt {
   @@index([userId, createdAt])
   @@index([quizId])
   @@map("quiz_attempts")
+}
+
+
+model Merchant {
+  id               String               @id @default(cuid())
+  userId           String               @unique
+  storeName        String
+  storeSlug        String               @unique
+  businessName     String
+  description      String?
+  supportEmail     String?
+  supportPhone     String?
+  websiteUrl       String?
+  status           MerchantStatus       @default(PENDING)
+  salesChannel     MerchantSalesChannel @default(BOTH)
+  businessType     MerchantBusinessType @default(DIGITAL)
+  commissionRate   Decimal?             @db.Decimal(5, 2)
+  rejectionReason  String?
+  reviewedAt       DateTime?
+  reviewedBy       String?
+  termsAcceptedAt DateTime?
+  createdAt        DateTime             @default(now())
+  updatedAt        DateTime             @updatedAt
+  user             User                 @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([status, createdAt])
+  @@map("merchants")
 }
