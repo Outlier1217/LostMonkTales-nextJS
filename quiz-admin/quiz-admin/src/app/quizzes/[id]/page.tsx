@@ -5,6 +5,7 @@ import { prisma } from '@/lib/db'
 import { QuizPlayer } from './QuizPlayer'
 import { BookmarkButton } from '@/components/public/BookmarkButton'
 import { InteractionPanel } from '@/components/public/InteractionPanel'
+import NewsletterSignup from '@/components/public/NewsletterSignup'
 
 export const dynamic = 'force-dynamic'
 
