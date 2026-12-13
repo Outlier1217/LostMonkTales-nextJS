@@ -1,4 +1,5 @@
 import Link from 'next/link'
+import NewsletterSignup from '@/components/public/NewsletterSignup'
 import { ArrowUpRight, Facebook, Instagram, Linkedin, Mail, MapPin, Phone, Twitter, Youtube } from 'lucide-react'
 
 const socialLinks = [
@@ -13,6 +14,7 @@ export function SiteFooter() {
   return (
     <footer className="border-t border-[#d9cdb9] bg-[#171310] text-[#f7f2eb]">
       <div className="section-shell py-14 md:py-20">
+        <div className="mb-14"><NewsletterSignup compact title="Stay in the loop" description="Get new stories, quizzes, art, architecture, and digital releases straight to your inbox." /></div>
         <div className="grid gap-12 md:grid-cols-[1.2fr_0.8fr_1fr]">
           <div>
             <p className="lm-mono mb-4 text-[0.62rem] text-[#f2801c]">Lost Monk Tales</p>
