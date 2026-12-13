@@ -608,3 +608,17 @@ model DigitalProductOrder {
   @@index([merchantId, status, createdAt])
   @@map("digital_product_orders")
 }
+
+
+model NewsletterSubscriber {
+  id                String   @id @default(cuid())
+  email             String   @unique
+  confirmationToken String?  @unique
+  unsubscribeToken  String   @unique
+  confirmedAt       DateTime?
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+
+  @@index([confirmedAt, createdAt])
+  @@map("newsletter_subscribers")
+}
