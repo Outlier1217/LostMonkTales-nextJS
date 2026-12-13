@@ -2,6 +2,7 @@ import Link from 'next/link'
 import { prisma } from '@/lib/db'
 import { getBlogExcerpt } from '@/lib/blog-content'
 import LiveSearch from '@/components/public/LiveSearch'
+import NewsletterSignup from '@/components/public/NewsletterSignup'
 
 export const dynamic = 'force-dynamic'
 
@@ -39,6 +40,7 @@ export default async function BlogsPage({ searchParams }: { searchParams: { q?: 
           <p className="lm-mono mb-3 text-[0.68rem] text-[#ca6706]">Journal</p>
           <h1 className="lm-display text-4xl text-[#171310] md:text-6xl">Stories from the archive</h1>
           <div className="mt-6"><LiveSearch value={q} placeholder="Search blogs by title, topic, or keyword" /></div>
+          <div className="mt-10"><NewsletterSignup compact title="Stories worth opening. Ideas worth keeping." description="Subscribe for the latest essays and new stories from Lost Monk Tales." /></div>
         </div>
 
         {blogs.length === 0 ? (
