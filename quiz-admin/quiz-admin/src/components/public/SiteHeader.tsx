@@ -155,7 +155,7 @@ export function SiteHeader() {
     <header className="sticky top-0 z-50 border-b border-[#e5dbc5] bg-[#f7f2eb]/90 backdrop-blur-md">
       <div className="section-shell flex items-center justify-between gap-3 py-3">
         <Link href="/" className="flex items-center" aria-label="Lost Monk Tales home">
-          <Image src="/logo.png" alt="Lost Monk Tales logo" width={220} height={58} priority className="h-10 w-auto md:h-12" />
+          <Image src="/lostmonktales-logo.png" alt="Lost Monk Tales logo" width={220} height={58} priority className="h-10 w-auto md:h-12" />
         </Link>
 
         <nav className="hidden items-center gap-7 md:flex">

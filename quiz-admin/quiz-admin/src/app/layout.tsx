@@ -17,9 +17,9 @@ export const metadata: Metadata = {
   description: 'Lost Monk Tales brings together stories, art, architecture, and immersive quizzes in one refined world.',
   applicationName: 'Lost Monk Tales',
   icons: {
-    icon: '/fav-icon.png',
-    shortcut: '/fav-icon.png',
-    apple: '/fav-icon.png',
+    icon: '/lostmonktales-logo.png',
+    shortcut: '/lostmonktales-logo.png',
+    apple: '/lostmonktales-logo.png',
   },
   openGraph: {
     title: 'Lost Monk Tales',
