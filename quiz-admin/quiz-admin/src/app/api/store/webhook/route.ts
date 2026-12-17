@@ -29,11 +29,22 @@ export async function POST(request: Request) {
         }
         await prisma.storeOrder.updateMany({
           where: { id: storeOrder.id, paymentStatus: 'PENDING', status: 'PENDING' },
-          data: { paymentStatus: 'PAID', status: 'CONFIRMED', razorpayPaymentId: paymentId, paidAt: new Date() },
+          data: {
+            paymentStatus: 'PAID',
+            status: 'CONFIRMED',
+            razorpayPaymentId: paymentId,
+            paidAt: new Date(),
+          },
         })
       } else {
+        // Preserve verification for purchases made before unified cart orders.
         const legacyOrder = await prisma.digitalProductOrder.findUnique({ where: { razorpayOrderId } })
-        if (legacyOrder && payment.amount === Math.round(Number(legacyOrder.amount) * 100) && payment.currency === legacyOrder.currency) {
+        if (legacyOrder) {
+          const expectedAmount = Math.round(Number(legacyOrder.amount) * 100)
+          if (payment.amount !== expectedAmount || payment.currency !== legacyOrder.currency) {
+            console.error('Razorpay webhook amount/currency mismatch for legacy digital order', legacyOrder.id)
+            return NextResponse.json({ error: 'Payment does not match legacy order.' }, { status: 409 })
+          }
           await prisma.digitalProductOrder.updateMany({
             where: { id: legacyOrder.id, status: 'PENDING' },
             data: { status: 'PAID', razorpayPaymentId: paymentId, verifiedAt: new Date() },
@@ -52,6 +63,7 @@ export async function POST(request: Request) {
         data: { status: 'FAILED' },
       })
     }
+
     return NextResponse.json({ received: true })
   } catch (error) {
     console.error('Razorpay webhook processing failed', error)
