@@ -11,15 +11,13 @@ function slugify(value: string) {
 
 export async function GET() {
   const session = await getUserSession()
-  if (!session || typeof session.userId !== 'string') {
-    return NextResponse.json({ error: 'Sign in required' }, { status: 401 })
-  }
+  if (!session || typeof session.userId !== 'string') return NextResponse.json({ error: 'Sign in required' }, { status: 401 })
   const merchant = await prisma.merchant.findUnique({
     where: { userId: session.userId },
     select: {
       id: true, storeName: true, storeSlug: true, businessName: true,
       description: true, supportEmail: true, supportPhone: true, websiteUrl: true,
-      status: true, salesChannel: true, businessType: true, commissionRate: true,
+      status: true, businessType: true, commissionRate: true,
       rejectionReason: true, reviewedAt: true, createdAt: true,
     },
   })
@@ -28,9 +26,7 @@ export async function GET() {
 
 export async function POST(request: Request) {
   const session = await getUserSession()
-  if (!session || typeof session.userId !== 'string') {
-    return NextResponse.json({ error: 'Sign in required' }, { status: 401 })
-  }
+  if (!session || typeof session.userId !== 'string') return NextResponse.json({ error: 'Sign in required' }, { status: 401 })
 
   try {
     const body = await request.json()
@@ -40,20 +36,13 @@ export async function POST(request: Request) {
     const supportEmail = typeof body.supportEmail === 'string' ? body.supportEmail.trim().toLowerCase() : ''
     const supportPhone = typeof body.supportPhone === 'string' ? body.supportPhone.trim() : ''
     const websiteUrl = typeof body.websiteUrl === 'string' ? body.websiteUrl.trim() : ''
-    const salesChannel = ['DIRECT', 'CHECKOUT', 'BOTH'].includes(body.salesChannel) ? body.salesChannel : 'BOTH'
+    const businessType = ['DIGITAL', 'PHYSICAL', 'BOTH'].includes(body.businessType) ? body.businessType : null
 
-    if (storeName.length < 3 || storeName.length > 60) {
-      return NextResponse.json({ error: 'Store name must be between 3 and 60 characters.' }, { status: 400 })
-    }
-    if (businessName.length < 2 || businessName.length > 100) {
-      return NextResponse.json({ error: 'Please enter a valid business or creator name.' }, { status: 400 })
-    }
-    if (description.length > 1000) {
-      return NextResponse.json({ error: 'Description must be 1,000 characters or fewer.' }, { status: 400 })
-    }
-    if (supportEmail && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(supportEmail)) {
-      return NextResponse.json({ error: 'Please enter a valid support email.' }, { status: 400 })
-    }
+    if (storeName.length < 3 || storeName.length > 60) return NextResponse.json({ error: 'Store name must be between 3 and 60 characters.' }, { status: 400 })
+    if (businessName.length < 2 || businessName.length > 100) return NextResponse.json({ error: 'Please enter a valid business or creator name.' }, { status: 400 })
+    if (!businessType) return NextResponse.json({ error: 'Choose whether your store sells digital products, physical products, or both.' }, { status: 400 })
+    if (description.length > 1000) return NextResponse.json({ error: 'Description must be 1,000 characters or fewer.' }, { status: 400 })
+    if (supportEmail && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(supportEmail)) return NextResponse.json({ error: 'Please enter a valid support email.' }, { status: 400 })
     if (websiteUrl) {
       try {
         const url = new URL(websiteUrl)
@@ -62,14 +51,10 @@ export async function POST(request: Request) {
         return NextResponse.json({ error: 'Website URL must start with http:// or https://.' }, { status: 400 })
       }
     }
-    if (body.acceptTerms !== true) {
-      return NextResponse.json({ error: 'Please accept the merchant terms to continue.' }, { status: 400 })
-    }
+    if (body.acceptTerms !== true) return NextResponse.json({ error: 'Please accept the merchant terms to continue.' }, { status: 400 })
 
     const existing = await prisma.merchant.findUnique({ where: { userId: session.userId } })
-    if (existing) {
-      return NextResponse.json({ error: 'You already have a merchant application.', merchant: existing }, { status: 409 })
-    }
+    if (existing) return NextResponse.json({ error: 'You already have a merchant application.' }, { status: 409 })
 
     const baseSlug = slugify(storeName)
     if (!baseSlug) return NextResponse.json({ error: 'Please choose a different store name.' }, { status: 400 })
@@ -77,22 +62,18 @@ export async function POST(request: Request) {
 
     const merchant = await prisma.merchant.create({
       data: {
-        userId: session.userId,
-        storeName,
-        storeSlug,
-        businessName,
+        userId: session.userId, storeName, storeSlug, businessName,
         description: description || null,
         supportEmail: supportEmail || null,
         supportPhone: supportPhone || null,
         websiteUrl: websiteUrl || null,
-        salesChannel,
-        businessType: 'DIGITAL',
+        salesChannel: 'CHECKOUT',
+        businessType,
         status: 'PENDING',
         termsAcceptedAt: new Date(),
       },
-      select: { id: true, storeName: true, storeSlug: true, status: true, salesChannel: true, createdAt: true },
+      select: { id: true, storeName: true, storeSlug: true, status: true, businessType: true, createdAt: true },
     })
-
     return NextResponse.json({ success: true, merchant }, { status: 201 })
   } catch (error) {
     if (error && typeof error === 'object' && 'code' in error && error.code === 'P2002') {
