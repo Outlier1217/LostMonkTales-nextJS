@@ -44,6 +44,8 @@ enum MerchantSalesChannel {
 
 enum MerchantBusinessType {
   DIGITAL
+  PHYSICAL
+  BOTH
 }
 
 enum DigitalProductCategory {
@@ -53,6 +55,11 @@ enum DigitalProductCategory {
   SOFTWARE
   DOCUMENT
   OTHER
+  PHYSICAL_GOODS
+  CLOTHING
+  HOME_LIVING
+  ELECTRONICS
+  ACCESSORIES
 }
 
 enum DigitalProductStatus {
@@ -68,6 +75,44 @@ enum DigitalProductOrderStatus {
   PAID
   FAILED
   REFUNDED
+}
+
+enum StoreProductType {
+  DIGITAL
+  PHYSICAL
+}
+
+enum StoreOrderStatus {
+  PENDING
+  CONFIRMED
+  PROCESSING
+  PARTIALLY_SHIPPED
+  SHIPPED
+  DELIVERED
+  CANCELLED
+  FAILED
+  REFUNDED
+}
+
+enum StorePaymentMethod {
+  RAZORPAY
+  COD
+}
+
+enum StorePaymentStatus {
+  PENDING
+  PAID
+  COD_PENDING
+  FAILED
+  REFUNDED
+}
+
+enum StoreItemFulfillmentStatus {
+  PENDING
+  PROCESSING
+  SHIPPED
+  DELIVERED
+  CANCELLED
 }
 
 enum LessonType {
@@ -166,6 +211,7 @@ model User {
   enrollments   CourseEnrollment[]
   courseOrders  CourseOrder[]
   digitalProductOrders DigitalProductOrder[]
+  storeOrders StoreOrder[]
   accessGrants  CourseAccessGrant[] @relation("GrantedUser")
   grantsMade    CourseAccessGrant[] @relation("GrantingAdmin")
   contentLikes  ContentLike[]
@@ -533,7 +579,7 @@ model Merchant {
   supportPhone     String?
   websiteUrl       String?
   status           MerchantStatus       @default(PENDING)
-  salesChannel     MerchantSalesChannel @default(BOTH)
+  salesChannel     MerchantSalesChannel @default(CHECKOUT)
   businessType     MerchantBusinessType @default(DIGITAL)
   commissionRate   Decimal?             @db.Decimal(5, 2)
   rejectionReason  String?
@@ -545,6 +591,7 @@ model Merchant {
   user             User                 @relation(fields: [userId], references: [id], onDelete: Cascade)
   products         DigitalProduct[]
   productOrders    DigitalProductOrder[]
+  storeOrderItems  StoreOrderItem[]
 
   @@index([status, createdAt])
   @@map("merchants")
@@ -560,14 +607,18 @@ model DigitalProduct {
   category         DigitalProductCategory
   price            Decimal               @db.Decimal(10, 2)
   currency         String                @default("INR")
-  salesChannel     MerchantSalesChannel  @default(BOTH)
+  salesChannel     MerchantSalesChannel  @default(CHECKOUT)
+  productType      StoreProductType       @default(DIGITAL)
+  deliveryMinDays  Int?
+  deliveryMaxDays  Int?
+  codAvailable     Boolean                @default(false)
   status           DigitalProductStatus  @default(DRAFT)
   coverImageUrl    String?
-  originalFileName String
-  storageKey       String                @unique
-  mimeType         String
-  extension        String
-  fileSize         Int
+  originalFileName String?
+  storageKey       String?                @unique
+  mimeType         String?
+  extension        String?
+  fileSize         Int?
   rejectionReason  String?
   reviewedAt       DateTime?
   reviewedBy       String?
@@ -575,6 +626,7 @@ model DigitalProduct {
   updatedAt        DateTime              @updatedAt
   merchant         Merchant              @relation(fields: [merchantId], references: [id], onDelete: Cascade)
   orders           DigitalProductOrder[]
+  storeOrderItems  StoreOrderItem[]
 
   @@unique([merchantId, slug])
   @@index([merchantId, status, createdAt])
@@ -609,6 +661,76 @@ model DigitalProductOrder {
   @@map("digital_product_orders")
 }
 
+
+
+model StoreOrder {
+  id                  String             @id @default(cuid())
+  userId              String
+  subtotal            Decimal            @db.Decimal(10, 2)
+  shippingFee         Decimal            @default(0) @db.Decimal(10, 2)
+  total               Decimal            @db.Decimal(10, 2)
+  currency            String             @default("INR")
+  status              StoreOrderStatus   @default(PENDING)
+  paymentMethod       StorePaymentMethod
+  paymentStatus       StorePaymentStatus @default(PENDING)
+  razorpayOrderId     String?            @unique
+  razorpayPaymentId   String?            @unique
+  recipientName       String?
+  recipientEmail      String?
+  recipientPhone      String?
+  addressLine1        String?
+  addressLine2        String?
+  city                String?
+  state               String?
+  postalCode          String?
+  country             String?            @default("India")
+  deliveryNotes       String?
+  paidAt              DateTime?
+  createdAt           DateTime           @default(now())
+  updatedAt           DateTime           @updatedAt
+  user                User               @relation(fields: [userId], references: [id], onDelete: Restrict)
+  items               StoreOrderItem[]
+
+  @@index([userId, createdAt])
+  @@index([status, createdAt])
+  @@index([paymentStatus, createdAt])
+  @@map("store_orders")
+}
+
+model StoreOrderItem {
+  id                 String                    @id @default(cuid())
+  orderId            String
+  productId          String
+  merchantId         String
+  title              String
+  productType        StoreProductType
+  category           DigitalProductCategory
+  coverImageUrl      String?
+  quantity           Int                       @default(1)
+  unitPrice          Decimal                   @db.Decimal(10, 2)
+  lineTotal          Decimal                   @db.Decimal(10, 2)
+  commissionRate     Decimal?                  @db.Decimal(5, 2)
+  commissionAmount   Decimal?                  @db.Decimal(10, 2)
+  merchantAmount     Decimal?                  @db.Decimal(10, 2)
+  deliveryMinDays    Int?
+  deliveryMaxDays    Int?
+  codAvailable       Boolean                   @default(false)
+  fulfillmentStatus  StoreItemFulfillmentStatus @default(PENDING)
+  trackingNumber     String?
+  courierName        String?
+  shippedAt          DateTime?
+  deliveredAt        DateTime?
+  createdAt          DateTime                  @default(now())
+  updatedAt          DateTime                  @updatedAt
+  order              StoreOrder                @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  product            DigitalProduct            @relation(fields: [productId], references: [id], onDelete: Restrict)
+  merchant           Merchant                  @relation(fields: [merchantId], references: [id], onDelete: Restrict)
+
+  @@index([orderId])
+  @@index([merchantId, fulfillmentStatus, createdAt])
+  @@index([productId])
+  @@map("store_order_items")
+}
 
 model NewsletterSubscriber {
   id                String   @id @default(cuid())
