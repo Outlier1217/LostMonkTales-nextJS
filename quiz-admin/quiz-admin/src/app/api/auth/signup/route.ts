@@ -1,13 +1,16 @@
 import { NextResponse } from 'next/server'
 import { prisma } from '@/lib/db'
-import { hashPassword, normalizeEmail, normalizePhone } from '@/lib/auth'
+import { createUserSessionToken, hashPassword, normalizeEmail, normalizePhone } from '@/lib/auth'
 
 export async function POST(req: Request) {
   try {
+    if (!process.env.AUTH_SECRET?.trim()) {
+      return NextResponse.json({ error: 'Authentication unavailable' }, { status: 503 })
+    }
     const body = await req.json()
     const email = body.email ? normalizeEmail(body.email) : null
     const phone = body.phone ? normalizePhone(body.phone) : null
-    const password = String(body.password || '').trim()
+    const password = typeof body.password === 'string' ? body.password.trim() : ''
     const image = body.image ? String(body.image).trim() : null
 
     if (!email && !phone) {
@@ -36,7 +39,7 @@ export async function POST(req: Request) {
         email,
         phone,
         image,
-        passwordHash: hashPassword(password),
+        passwordHash: await hashPassword(password),
       },
       select: {
         id: true,
@@ -47,10 +50,10 @@ export async function POST(req: Request) {
     })
 
     const response = NextResponse.json({ success: true, user })
-    const token = await (await import('@/lib/auth')).createUserSessionToken(user.id)
+    const token = await createUserSessionToken(user.id)
     response.cookies.set('user_session', token, {
       httpOnly: true,
-      secure: false,
+      secure: process.env.NODE_ENV === 'production',
       sameSite: 'lax',
       maxAge: 60 * 60 * 24 * 30,
       path: '/',

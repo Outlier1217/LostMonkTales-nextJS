@@ -75,7 +75,7 @@ export default function CartClient() {
       if(!response.ok) throw new Error(order.error||'Unable to create order.')
       if(method==='COD') {
         writeStoreCart([])
-        window.location.href='/store/orders/'+order.orderId
+        window.location.href='/store/orders/'+encodeURIComponent(order.orderId)+'?source=store'
         return
       }
       const checkout=new window.Razorpay!({
@@ -88,7 +88,7 @@ export default function CartClient() {
           const result=await verified.json()
           if(!verified.ok) { setMessage(result.error||'Payment verification is pending. Refresh the order shortly.'); return }
           writeStoreCart([])
-          window.location.href='/store/orders/'+result.orderId
+          window.location.href='/store/orders/'+encodeURIComponent(result.orderId)+'?source=store'
         },
         modal:{ondismiss:()=>setMessage('Checkout closed. Your cart is saved.')},
         theme:{color:'#171310'}

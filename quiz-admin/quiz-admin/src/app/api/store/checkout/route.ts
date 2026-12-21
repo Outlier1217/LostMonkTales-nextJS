@@ -103,7 +103,7 @@ export async function POST(request: Request) {
 
     if (hasPhysical) {
       if (recipientName.length < 2 || recipientPhone.length < 8 || recipientPhone.length > 20 ||
-          addressLine1.length < 5 || city.length < 2 || state.length < 2 || !/^\\d{4,10}$/.test(postalCode)) {
+          addressLine1.length < 5 || city.length < 2 || state.length < 2 || !/^\d{4,10}$/.test(postalCode)) {
         return NextResponse.json({ error: 'Please complete your name, phone number and full delivery address.' }, { status: 400 })
       }
     }
