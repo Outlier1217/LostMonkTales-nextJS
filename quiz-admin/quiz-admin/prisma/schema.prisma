@@ -569,6 +569,8 @@ model QuizAttempt {
 
 
 model Merchant {
+  reviewVersion    Int                      @default(0)
+  applications     MerchantApplication[]
   id               String               @id @default(cuid())
   userId           String               @unique
   storeName        String
@@ -743,4 +745,42 @@ model NewsletterSubscriber {
 
   @@index([confirmedAt, createdAt])
   @@map("newsletter_subscribers")
+}
+
+model MerchantApplication {
+  id                String               @id @default(cuid())
+  merchantId        String
+  revision          Int
+  storeName         String
+  businessName      String
+  businessType      MerchantBusinessType
+  description       String?
+  supportEmail      String?
+  supportPhone      String?
+  websiteUrl        String?
+  ownerName         String?
+  businessAddress   String?
+  legalStructure    String?
+  verificationType  String?
+  verificationRef   String?
+  termsAcceptedAt   DateTime?
+  submittedAt       DateTime             @default(now())
+  merchant          Merchant             @relation(fields: [merchantId], references: [id], onDelete: Restrict)
+  reviews           MerchantReview[]
+
+  @@unique([merchantId, revision])
+  @@map("merchant_applications")
+}
+
+model MerchantReview {
+  id              String              @id @default(cuid())
+  applicationId   String
+  status          MerchantStatus
+  reason          String?
+  reviewer        String?
+  reviewedAt      DateTime            @default(now())
+  application     MerchantApplication @relation(fields: [applicationId], references: [id], onDelete: Restrict)
+
+  @@index([applicationId, reviewedAt])
+  @@map("merchant_reviews")
 }

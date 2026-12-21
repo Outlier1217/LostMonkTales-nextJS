@@ -10,7 +10,10 @@ export default async function AdminMerchantsPage() {
   if (!session?.username) redirect('/admin/login')
   const merchants = await prisma.merchant.findMany({
     orderBy: [{ status: 'asc' }, { createdAt: 'desc' }],
-    include: { user: { select: { email: true, phone: true } } },
+    include: {
+      applications: { orderBy: { revision: 'desc' }, include: { reviews: { orderBy: { reviewedAt: 'desc' } } } },
+      user: { select: { email: true, phone: true } },
+    },
   })
   return <div className="space-y-6">
     <div><h1 className="text-2xl font-bold text-gray-100">Merchant applications</h1><p className="mt-1 text-sm text-gray-500">Review and manage LM Store seller applications.</p></div>
@@ -24,7 +27,30 @@ export default async function AdminMerchantsPage() {
         <div className="mt-3 flex flex-wrap gap-x-5 gap-y-1 text-xs text-gray-500"><span>Support: {merchant.supportEmail || '—'}</span><span>Phone: {merchant.supportPhone || '—'}</span><span>Sales: {merchant.salesChannel}</span><span>Type: {merchant.businessType}</span><span>Applied: {merchant.createdAt.toLocaleString('en-IN')}</span></div>
         {merchant.websiteUrl && <a href={merchant.websiteUrl} target="_blank" rel="noreferrer" className="mt-2 inline-block text-xs text-violet-400 hover:text-violet-300">{merchant.websiteUrl}</a>}
         {merchant.rejectionReason && <p className="mt-3 text-sm text-red-300">Previous reason: {merchant.rejectionReason}</p>}
-        <MerchantReviewActions id={merchant.id} status={merchant.status} commissionRate={merchant.commissionRate === null ? null : Number(merchant.commissionRate)} />
+        <div className="mt-4 space-y-2 break-words">
+          {merchant.applications.map((a, index) => (
+            <details key={a.id} open={index === 0} className="rounded-xl bg-gray-950 p-4 text-sm text-gray-300">
+              <summary className="cursor-pointer font-semibold">Application {a.revision} · {a.submittedAt.toLocaleString('en-IN')}</summary>
+              <div className="mt-3 grid gap-3 sm:grid-cols-2">
+                <p>Owner · {a.ownerName || 'Not recorded'}</p>
+                <p>Business · {a.businessName} · {a.legalStructure || 'Unspecified'}</p>
+                <p>{a.storeName} · {a.businessType}</p>
+                <p>{a.supportEmail} · {a.supportPhone}</p>
+                <p className="whitespace-pre-line">Address · {a.businessAddress || 'Not recorded'}</p>
+                <p>{a.verificationType || 'Verification'} · {a.verificationRef || 'Not recorded on original application'}</p>
+                <p>Terms accepted · {a.termsAcceptedAt?.toLocaleString('en-IN') || 'Not recorded'}</p>
+                {index > 0 && <p>{a.description} {a.websiteUrl}</p>}
+              </div>
+              {a.reviews.map(review => (
+                <p key={review.id} className="mt-3 border-t border-gray-800 pt-3">
+                  {review.status} · {review.reviewer || 'Previous reviewer'} · {review.reviewedAt.toLocaleString('en-IN')}
+                  {review.reason && <span className="block text-red-200">{review.reason}</span>}
+                </p>
+              ))}
+            </details>
+          ))}
+        </div>
+        <MerchantReviewActions key={merchant.reviewVersion} reviewVersion={merchant.reviewVersion} id={merchant.id} status={merchant.status} commissionRate={merchant.commissionRate === null ? null : Number(merchant.commissionRate)} />
       </article>)}
     </div>}
   </div>

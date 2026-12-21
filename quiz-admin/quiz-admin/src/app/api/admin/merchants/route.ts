@@ -9,8 +9,10 @@ export async function GET() {
   const merchants = await prisma.merchant.findMany({
     orderBy: [{ status: 'asc' }, { createdAt: 'desc' }],
     include: {
+      applications: { orderBy: { revision: 'desc' }, include: { reviews: { orderBy: { reviewedAt: 'desc' } } } },
+
       user: { select: { id: true, email: true, phone: true, createdAt: true } },
     },
   })
-  return NextResponse.json({ merchants })
+  return NextResponse.json({ merchants }, { headers: { 'Cache-Control': 'private, no-store' } })
 }

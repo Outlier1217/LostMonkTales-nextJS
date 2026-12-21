@@ -28,6 +28,7 @@ export async function GET() {
     select: { id: true, status: true, businessType: true },
   })
   if (!merchant) return NextResponse.json({ error: 'Merchant account not found' }, { status: 404 })
+  if (merchant.status !== 'APPROVED') return NextResponse.json({ error: 'Approved merchant required' }, { status: 403 })
   const products = await prisma.digitalProduct.findMany({
     where: { merchantId: merchant.id },
     orderBy: { createdAt: 'desc' },
