@@ -89,7 +89,7 @@ export default function ProductManager() {
             <label className="text-sm text-[#39312b]">Minimum delivery time (days)<input required type="number" min="1" max="90" value={deliveryMinDays} onChange={e=>setDeliveryMinDays(e.target.value)} className="mt-2 w-full rounded-xl border border-[#dfd2c0] bg-white px-4 py-3"/></label>
             <label className="text-sm text-[#39312b]">Maximum delivery time (days)<input required type="number" min="1" max="90" value={deliveryMaxDays} onChange={e=>setDeliveryMaxDays(e.target.value)} className="mt-2 w-full rounded-xl border border-[#dfd2c0] bg-white px-4 py-3"/></label>
           </div>
-          <label className="mt-4 flex items-start gap-3 text-sm text-[#39312b]"><input type="checkbox" checked={codAvailable} onChange={e=>setCodAvailable(e.target.checked)} className="mt-1"/><span><strong>Cash on Delivery available</strong><span className="block text-xs text-[#71665d]">COD will be offered only when every physical product in the customer's cart allows COD.</span></span></label>
+          <label className="mt-4 flex items-start gap-3 text-sm text-[#39312b]"><input type="checkbox" checked={codAvailable} onChange={e=>setCodAvailable(e.target.checked)} className="mt-1"/><span><strong>Cash on Delivery available</strong><span className="block text-xs text-[#71665d]">COD will be offered only when every physical product in the customer&apos;s cart allows COD.</span></span></label>
         </div>
       )}
       <button disabled={busy} className="rounded-full bg-[#171310] px-7 py-3 text-sm font-semibold text-white disabled:opacity-50">{busy?'Submitting…':'Submit for review'}</button>
