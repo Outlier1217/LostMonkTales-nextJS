@@ -11,11 +11,11 @@ export async function readCustomerOrder(userId: string, id: string, source?: Ord
       where: { id, userId },
       select: {
         id: true, status: true, paymentMethod: true, paymentStatus: true,
-        total: true, currency: true,
+        total: true, currency: true, subtotal: true, shippingFee: true, reservationUntil: true, captureReview: true,
         items: {
           orderBy: { id: 'asc' },
           select: {
-            id: true, title: true, productType: true, quantity: true, lineTotal: true,
+            id: true, title: true, productType: true, quantity: true, lineTotal: true, discountAmount: true,
           },
         },
       },

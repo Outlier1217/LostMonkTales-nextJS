@@ -70,6 +70,13 @@ test('customer order compatibility', async t => {
     storageKey, originalFileName: 'sample.txt', mimeType: 'text/plain' })
   const physical = await createProduct({ category: 'PHYSICAL_GOODS', title: 'Paper copy',
     productType: 'PHYSICAL', codAvailable: true })
+  // New physical purchases require an approved stock-bearing revision.
+  const inventory = await db.productRevision.create({ data: {
+    productId: physical.id, version: 1, status: 'APPROVED', title: physical.title,
+    description: physical.description, category: physical.category, listPrice: physical.price,
+    discount: 0, stock: 10, codAvailable: true,
+  } })
+  await db.digitalProduct.update({ where: { id: physical.id }, data: { publishedId: inventory.id } })
   const legacy = status => db.digitalProductOrder.create({ data: {
     productId: digital.id, userId: user.id, merchantId, amount: 10, status, razorpayOrderId: randomUUID(),
   } })

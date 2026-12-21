@@ -64,15 +64,20 @@ export default async function PurchasedProductPage({ params, searchParams }: Pro
 type Purchase = NonNullable<Awaited<ReturnType<typeof readCustomerOrder>>>
 
 function CartOrder({ order }: { order: Extract<Purchase, { kind: 'store' }>['order'] }) {
+  const expired = order.paymentStatus === 'PENDING' && order.reservationUntil && order.reservationUntil <= new Date()
+  const discount = order.items.reduce((sum, item) => sum.plus(item.discountAmount), order.total.minus(order.total))
   const amount = (value: typeof order.total) => order.currency + ' ' + value.toFixed(2)
   return (
     <>
       <h1 className="lm-display mt-3 text-3xl">Order {order.status.toLowerCase().replaceAll('_', ' ')}</h1>
       <p className="mt-2 break-all text-sm">{order.id}</p>
       <p className="mt-4 text-sm">
-        {order.paymentMethod === 'COD' ? 'Cash on delivery' : 'Razorpay'} · Payment {order.paymentStatus.toLowerCase().replace(/^cod_/, '')}
+        {order.paymentMethod === 'COD' ? 'Cash on delivery' : 'Razorpay'} · {order.paymentStatus === 'PAID' ? 'Payment verified' : 'Payment ' + order.paymentStatus.toLowerCase().replace(/^cod_/, '')}
       </p>
-      {order.paymentStatus === 'PENDING' && <p>Refresh this page after payment confirmation.</p>}
+      {order.captureReview && <p>Payment received. Your order needs a stock review before confirmation. Please do not pay again.</p>}
+      {expired && <p>The stock hold expired. If you paid, wait for payment verification before ordering again.</p>}
+      {order.paymentStatus === 'PENDING' && !expired && <p>Refresh this page after payment confirmation.</p>}
+      {order.paymentStatus === 'FAILED' && <p>Payment failed. Check your payment status before retrying from the cart.</p>}
       <ul className="my-5 divide-y border-y">
         {order.items.map(item => (
           <li key={item.id} className="flex flex-wrap justify-between gap-3 py-3">
@@ -84,6 +89,9 @@ function CartOrder({ order }: { order: Extract<Purchase, { kind: 'store' }>['ord
           </li>
         ))}
       </ul>
+      {discount.gt(0) && <p>Discount included {amount(discount)}</p>}
+      <p>Subtotal {amount(order.subtotal)}</p>
+      <p>Shipping {amount(order.shippingFee)}</p>
       <p className="font-semibold">Order total {amount(order.total)}</p>
     </>
   )

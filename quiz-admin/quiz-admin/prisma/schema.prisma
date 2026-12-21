@@ -642,6 +642,7 @@ model DigitalProduct {
 
 
 model DigitalProductOrder {
+  attempts          PaymentAttempt[]
   id                String                    @id @default(cuid())
   userId            String
   productId         String
@@ -670,6 +671,14 @@ model DigitalProductOrder {
 
 
 model StoreOrder {
+  requestKey          String?
+  requestDigest       String?
+  reservationUntil    DateTime?
+  captureReview       Boolean            @default(false)
+  attempts            PaymentAttempt[]
+
+  @@unique([userId, requestKey])
+  @@index([paymentStatus, reservationUntil])
   id                  String             @id @default(cuid())
   userId              String
   subtotal            Decimal            @db.Decimal(10, 2)
@@ -704,6 +713,8 @@ model StoreOrder {
 }
 
 model StoreOrderItem {
+  discountAmount     Decimal                   @default(0) @db.Decimal(12, 2)
+  shippingAmount     Decimal                   @default(0) @db.Decimal(12, 2)
   id                 String                    @id @default(cuid())
   orderId            String
   productId          String
@@ -827,4 +838,29 @@ model ProductRevision {
   @@unique([productId, version])
   @@index([status, createdAt])
   @@map("product_revisions")
+}
+
+model PaymentAttempt {
+  paymentId      String               @id
+  providerOrder  String
+  orderId        String?
+  legacyOrderId  String?
+  amountPaise    Int
+  currency       String
+  state          String
+  createdAt      DateTime             @default(now())
+  updatedAt      DateTime             @updatedAt
+  order          StoreOrder?          @relation(fields: [orderId], references: [id], onDelete: Restrict)
+  legacyOrder    DigitalProductOrder? @relation(fields: [legacyOrderId], references: [id], onDelete: Restrict)
+
+  @@index([providerOrder])
+  @@map("store_payment_attempts")
+}
+
+model WebhookReceipt {
+  eventId     String   @id
+  digest      String   @unique
+  receivedAt  DateTime @default(now())
+
+  @@map("store_webhook_receipts")
 }
