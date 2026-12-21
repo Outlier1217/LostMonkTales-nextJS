@@ -601,6 +601,10 @@ model Merchant {
 
 
 model DigitalProduct {
+  editVersion      Int                   @default(0)
+  revisions        ProductRevision[]     @relation("ProductVersions")
+  publishedId      String?               @unique
+  published        ProductRevision?      @relation("LiveVersion", fields: [publishedId], references: [id], onDelete: Restrict)
   id               String                @id @default(cuid())
   merchantId       String
   title            String
@@ -783,4 +787,44 @@ model MerchantReview {
 
   @@index([applicationId, reviewedAt])
   @@map("merchant_reviews")
+}
+
+model ProductRevision {
+  id               String               @id @default(cuid())
+  productId        String
+  version          Int
+  status           DigitalProductStatus
+  title            String
+  description      String
+  category         DigitalProductCategory
+  listPrice        Decimal              @db.Decimal(10, 2)
+  discount         Decimal              @db.Decimal(10, 2)
+  stock            Int?
+  weightGrams      Int?
+  lengthMm         Int?
+  widthMm          Int?
+  heightMm         Int?
+  shippingCharge   Decimal?             @db.Decimal(10, 2)
+  deliveryMinDays  Int?
+  deliveryMaxDays  Int?
+  codAvailable     Boolean
+  returnInfo       String?
+  coverImageUrl    String?
+  imageKeys        String[]             @default([])
+  originalFileName String?
+  storageKey       String?
+  mimeType         String?
+  extension        String?
+  fileSize         Int?
+  downloadInfo     String?
+  rejectionReason  String?
+  reviewedBy       String?
+  reviewedAt       DateTime?
+  createdAt        DateTime             @default(now())
+  product          DigitalProduct       @relation("ProductVersions", fields: [productId], references: [id], onDelete: Restrict)
+  liveProduct      DigitalProduct?      @relation("LiveVersion")
+
+  @@unique([productId, version])
+  @@index([status, createdAt])
+  @@map("product_revisions")
 }

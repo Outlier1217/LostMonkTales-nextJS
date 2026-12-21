@@ -1,3 +1,4 @@
+import { publicDetails, publicListing, publicProduct } from '@/lib/store/catalog'
 import { NextResponse } from 'next/server'
 import { prisma } from '@/lib/db'
 
@@ -7,11 +8,10 @@ export async function GET(_request: Request, context: { params: { slug: string }
   const product = await prisma.digitalProduct.findFirst({
     where: {
       slug: context.params.slug,
-      status: 'APPROVED',
-      salesChannel: { in: ['CHECKOUT', 'BOTH'] },
-      merchant: { status: 'APPROVED' },
+      ...publicProduct,
     },
     select: {
+      published: { select: publicDetails },
       id: true, title: true, slug: true, description: true,
       category: true, price: true, currency: true, coverImageUrl: true,
       productType: true, deliveryMinDays: true, deliveryMaxDays: true,
@@ -20,5 +20,5 @@ export async function GET(_request: Request, context: { params: { slug: string }
     },
   })
   if (!product) return NextResponse.json({ error: 'Product not found' }, { status: 404 })
-  return NextResponse.json({ product })
+  return NextResponse.json({ product: publicListing(product) })
 }
