@@ -1,9 +1,5 @@
 import { NextRequest, NextResponse } from "next/server"
-import { jwtVerify } from "jose"
-
-const SECRET = new TextEncoder().encode(
-  process.env.AUTH_SECRET || "fallback_secret_change_this"
-)
+import { readSession } from './lib/session'
 
 export async function middleware(req: NextRequest) {
   const { pathname } = req.nextUrl
@@ -14,16 +10,10 @@ export async function middleware(req: NextRequest) {
 
   const token = req.cookies.get("admin_session")?.value
 
-  if (!token) {
-    return NextResponse.redirect(new URL("/login", req.url))
+  if (!token || !(await readSession(token, 'admin'))) {
+    return NextResponse.redirect(new URL('/login', req.url))
   }
-
-  try {
-    await jwtVerify(token, SECRET)
-    return NextResponse.next()
-  } catch {
-    return NextResponse.redirect(new URL("/login", req.url))
-  }
+  return NextResponse.next()
 }
 
 export const config = {

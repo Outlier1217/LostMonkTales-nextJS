@@ -1,3 +1,5 @@
+import Image from 'next/image'
+import { publicDetails, publicListing, publicProduct } from '@/lib/store/catalog'
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import { prisma } from '@/lib/db'
@@ -9,11 +11,10 @@ export default async function StoreProductPage({ params }: { params: { slug: str
   const product = await prisma.digitalProduct.findFirst({
     where: {
       slug: params.slug,
-      status: 'APPROVED',
-      salesChannel: { in: ['CHECKOUT', 'BOTH'] },
-      merchant: { status: 'APPROVED' },
+      ...publicProduct,
     },
     select: {
+      published: { select: publicDetails },
       id: true,
       title: true,
       description: true,
@@ -29,6 +30,7 @@ export default async function StoreProductPage({ params }: { params: { slug: str
     },
   })
   if (!product) notFound()
+  const { details } = publicListing(product)
 
   return (
     <main className="lm-page">
@@ -38,9 +40,16 @@ export default async function StoreProductPage({ params }: { params: { slug: str
           <Link href="/store/cart" className="rounded-full border border-[#d7c3a1] px-4 py-2 text-sm font-semibold text-[#171310]">View cart</Link>
         </div>
         <div className="mx-auto mt-8 grid max-w-5xl gap-10 md:grid-cols-2">
+          <div>
           {product.coverImageUrl
             ? <img src={product.coverImageUrl} alt={product.title} className="w-full rounded-3xl object-cover" />
             : <div className="flex min-h-72 items-center justify-center rounded-3xl bg-[#f1e5d2] text-6xl text-[#a65a12]">✦</div>}
+          {details && details.images.length > 1 && <div className="mt-4 grid grid-cols-2 gap-3">
+            {details.images.slice(1).map((src, i) => <a key={src} href={src} target="_blank" rel="noreferrer">
+              <Image src={src} width={400} height={400} unoptimized alt={product.title + ' · ' + (i + 2)} className="w-full rounded-xl" />
+            </a>)}
+          </div>}
+          </div>
           <div>
             <p className="text-xs uppercase tracking-widest text-[#a65a12]">{product.productType} · {product.category.replaceAll('_', ' ')}</p>
             <h1 className="lm-display mt-3 text-4xl text-[#171310]">{product.title}</h1>
@@ -48,13 +57,24 @@ export default async function StoreProductPage({ params }: { params: { slug: str
             <p className="mt-6 whitespace-pre-wrap text-base leading-8 text-[#5f564f]">{product.description}</p>
             {product.productType === 'PHYSICAL' && (
               <div className="mt-5 rounded-2xl border border-[#eadbc0] bg-white/70 p-4 text-sm text-[#5f564f]">
+                {details && <div className="mb-3 space-y-1">
+                  <p>Stock · {details.stock}</p>
+                  <p>{details.weightGrams} g · {details.lengthMm} × {details.widthMm} × {details.heightMm} mm</p>
+                  <p>Listed shipping · ₹{details.shippingCharge?.toFixed(2)}</p>
+                  {details.returnInfo && <p className="whitespace-pre-line">Returns · {details.returnInfo}</p>}
+                </div>}
                 <p><strong>Estimated delivery:</strong> {product.deliveryMinDays}–{product.deliveryMaxDays} days</p>
                 <p className="mt-1"><strong>Cash on Delivery:</strong> {product.codAvailable ? 'Available when the complete cart is COD-eligible' : 'Not available'}</p>
               </div>
             )}
             {product.productType === 'DIGITAL' && <p className="mt-5 text-sm text-[#5f564f]">Digital download becomes available after payment verification.</p>}
+            {details && product.productType === 'DIGITAL' && <div className="mt-3 whitespace-pre-line break-words text-sm">
+              <p>{details.extension?.toUpperCase()} · {details.fileSize?.toLocaleString()} bytes</p>
+              <p>{details.downloadInfo}</p>
+            </div>}
+            {details?.discount.gt(0) && <p className="mt-5"><s>₹{details.listPrice.toFixed(2)}</s> · Save ₹{details.discount.toFixed(2)}</p>}
             <p className="mt-8 text-3xl font-semibold text-[#171310]">₹{Number(product.price).toFixed(2)} <span className="text-sm">{product.currency}</span></p>
-            <div className="mt-6"><AddToCartButton productId={product.id} /></div>
+            <div className="mt-6">{details?.stock === 0 ? <p>Out of stock</p> : <AddToCartButton productId={product.id} />}</div>
             <p className="mt-3 text-xs text-[#8a7b6d]">All purchases and payments are handled by LM Store. Direct seller checkout and public seller contact details are not available.</p>
           </div>
         </div>

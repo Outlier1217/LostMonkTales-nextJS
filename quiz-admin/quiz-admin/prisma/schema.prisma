@@ -108,6 +108,12 @@ enum StorePaymentStatus {
 }
 
 enum StoreItemFulfillmentStatus {
+  ACCEPTED
+  PACKED
+  OUT_FOR_DELIVERY
+  REJECTED
+  DELIVERY_FAILED
+  RETURNED_TO_ORIGIN
   PENDING
   PROCESSING
   SHIPPED
@@ -569,6 +575,8 @@ model QuizAttempt {
 
 
 model Merchant {
+  reviewVersion    Int                      @default(0)
+  applications     MerchantApplication[]
   id               String               @id @default(cuid())
   userId           String               @unique
   storeName        String
@@ -599,6 +607,10 @@ model Merchant {
 
 
 model DigitalProduct {
+  editVersion      Int                   @default(0)
+  revisions        ProductRevision[]     @relation("ProductVersions")
+  publishedId      String?               @unique
+  published        ProductRevision?      @relation("LiveVersion", fields: [publishedId], references: [id], onDelete: Restrict)
   id               String                @id @default(cuid())
   merchantId       String
   title            String
@@ -636,6 +648,8 @@ model DigitalProduct {
 
 
 model DigitalProductOrder {
+  grant DownloadEntitlement?
+  attempts          PaymentAttempt[]
   id                String                    @id @default(cuid())
   userId            String
   productId         String
@@ -664,6 +678,14 @@ model DigitalProductOrder {
 
 
 model StoreOrder {
+  requestKey          String?
+  requestDigest       String?
+  reservationUntil    DateTime?
+  captureReview       Boolean            @default(false)
+  attempts            PaymentAttempt[]
+
+  @@unique([userId, requestKey])
+  @@index([paymentStatus, reservationUntil])
   id                  String             @id @default(cuid())
   userId              String
   subtotal            Decimal            @db.Decimal(10, 2)
@@ -698,6 +720,16 @@ model StoreOrder {
 }
 
 model StoreOrderItem {
+  expectedDeliveryAt DateTime?
+  version Int @default(0)
+  events OrderEvent[]
+  collection CodCollection?
+  fileKey String?
+  fileName String?
+  fileType String?
+  grant DownloadEntitlement?
+  discountAmount     Decimal                   @default(0) @db.Decimal(12, 2)
+  shippingAmount     Decimal                   @default(0) @db.Decimal(12, 2)
   id                 String                    @id @default(cuid())
   orderId            String
   productId          String
@@ -743,4 +775,161 @@ model NewsletterSubscriber {
 
   @@index([confirmedAt, createdAt])
   @@map("newsletter_subscribers")
+}
+
+model MerchantApplication {
+  id                String               @id @default(cuid())
+  merchantId        String
+  revision          Int
+  storeName         String
+  businessName      String
+  businessType      MerchantBusinessType
+  description       String?
+  supportEmail      String?
+  supportPhone      String?
+  websiteUrl        String?
+  ownerName         String?
+  businessAddress   String?
+  legalStructure    String?
+  verificationType  String?
+  verificationRef   String?
+  termsAcceptedAt   DateTime?
+  submittedAt       DateTime             @default(now())
+  merchant          Merchant             @relation(fields: [merchantId], references: [id], onDelete: Restrict)
+  reviews           MerchantReview[]
+
+  @@unique([merchantId, revision])
+  @@map("merchant_applications")
+}
+
+model MerchantReview {
+  id              String              @id @default(cuid())
+  applicationId   String
+  status          MerchantStatus
+  reason          String?
+  reviewer        String?
+  reviewedAt      DateTime            @default(now())
+  application     MerchantApplication @relation(fields: [applicationId], references: [id], onDelete: Restrict)
+
+  @@index([applicationId, reviewedAt])
+  @@map("merchant_reviews")
+}
+
+model ProductRevision {
+  id               String               @id @default(cuid())
+  productId        String
+  version          Int
+  status           DigitalProductStatus
+  title            String
+  description      String
+  category         DigitalProductCategory
+  listPrice        Decimal              @db.Decimal(10, 2)
+  discount         Decimal              @db.Decimal(10, 2)
+  stock            Int?
+  weightGrams      Int?
+  lengthMm         Int?
+  widthMm          Int?
+  heightMm         Int?
+  shippingCharge   Decimal?             @db.Decimal(10, 2)
+  deliveryMinDays  Int?
+  deliveryMaxDays  Int?
+  codAvailable     Boolean
+  returnInfo       String?
+  coverImageUrl    String?
+  imageKeys        String[]             @default([])
+  originalFileName String?
+  storageKey       String?
+  mimeType         String?
+  extension        String?
+  fileSize         Int?
+  downloadInfo     String?
+  rejectionReason  String?
+  reviewedBy       String?
+  reviewedAt       DateTime?
+  createdAt        DateTime             @default(now())
+  product          DigitalProduct       @relation("ProductVersions", fields: [productId], references: [id], onDelete: Restrict)
+  liveProduct      DigitalProduct?      @relation("LiveVersion")
+
+  @@unique([productId, version])
+  @@index([status, createdAt])
+  @@map("product_revisions")
+}
+
+model PaymentAttempt {
+  paymentId      String               @id
+  providerOrder  String
+  orderId        String?
+  legacyOrderId  String?
+  amountPaise    Int
+  currency       String
+  state          String
+  createdAt      DateTime             @default(now())
+  updatedAt      DateTime             @updatedAt
+  order          StoreOrder?          @relation(fields: [orderId], references: [id], onDelete: Restrict)
+  legacyOrder    DigitalProductOrder? @relation(fields: [legacyOrderId], references: [id], onDelete: Restrict)
+
+  @@index([providerOrder])
+  @@map("store_payment_attempts")
+}
+
+model WebhookReceipt {
+  eventId     String   @id
+  digest      String   @unique
+  receivedAt  DateTime @default(now())
+
+  @@map("store_webhook_receipts")
+}
+
+model OrderEvent {
+  id String @id @default(cuid())
+  itemId String
+  item StoreOrderItem @relation(fields:[itemId], references:[id], onDelete:Cascade)
+  version Int
+  previous StoreItemFulfillmentStatus
+  status StoreItemFulfillmentStatus
+  actorId String
+  role String
+  reason String?
+  courier String?
+  tracking String?
+  eta DateTime?
+  createdAt DateTime @default(now())
+
+  @@unique([itemId, version])
+}
+
+model CodCollection {
+  itemId String @id
+  item StoreOrderItem @relation(fields:[itemId], references:[id], onDelete:Cascade)
+  reference String @unique
+  amount Decimal @db.Decimal(12,2)
+  actorId String
+  receivedAt DateTime @default(now())
+}
+
+model DownloadEntitlement {
+  id String @id @default(cuid())
+  itemId String? @unique
+  item StoreOrderItem? @relation(fields:[itemId], references:[id], onDelete:Cascade)
+  legacyOrderId String? @unique
+  legacyOrder DigitalProductOrder? @relation(fields:[legacyOrderId], references:[id], onDelete:Cascade)
+  fileKey String
+  fileName String
+  fileType String?
+  maxDownloads Int?
+  usedCount Int @default(0)
+  expiresAt DateTime?
+  revokedAt DateTime?
+  activity DownloadActivity[]
+}
+
+model DownloadActivity {
+  id String @id @default(cuid())
+  grantId String
+  grant DownloadEntitlement @relation(fields:[grantId], references:[id], onDelete:Cascade)
+  outcome String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([grantId, createdAt])
 }

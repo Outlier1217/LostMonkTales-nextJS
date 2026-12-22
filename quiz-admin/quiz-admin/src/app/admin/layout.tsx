@@ -57,10 +57,11 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
           <Store className="w-4 h-4" />
           Merchant applications
         </Link>
+        <Link href="/admin/orders" className="flex items-center gap-3 px-3 py-2 text-sm text-gray-400 hover:text-white"><Package className="w-4 h-4" />Store orders</Link>
         <Link href="/admin/digital-products"
           className="flex items-center gap-3 px-3 py-2 rounded-lg text-sm text-gray-400 hover:text-white hover:bg-[#2a211d] transition-all">
           <Package className="w-4 h-4" />
-          Digital products
+          Store products
         </Link>
         <Link href="/admin/portraits"
           className="flex items-center gap-3 px-3 py-2 rounded-lg text-sm

@@ -1,152 +1,106 @@
 import { randomUUID } from 'node:crypto'
-import { unlink, writeFile } from 'node:fs/promises'
-import path from 'node:path'
-import { DigitalProductCategory, StoreProductType } from '@prisma/client'
 import { NextResponse } from 'next/server'
 import { getUserSession } from '@/lib/auth'
 import { prisma } from '@/lib/db'
-import { assertProductStorageCapacity, prepareProductStorage, productFileTypes, productMaxFileSize } from '@/lib/lm-store-storage'
+import { latestRevision, listingFields, reviewListing } from '@/lib/store/catalog'
+import { productInput } from '@/lib/store/product-input'
+import { ProductError, ProductUploads, productForm } from '@/lib/store/product-files'
 
 export const runtime = 'nodejs'
 export const dynamic = 'force-dynamic'
+const include = { revisions: latestRevision }
+const fail = (error: string, status: number) => NextResponse.json({ error }, { status })
 
-const digitalCategories: DigitalProductCategory[] = ['EBOOK', 'TEMPLATE', 'DESIGN_ASSET', 'SOFTWARE', 'DOCUMENT', 'OTHER']
-const physicalCategories: DigitalProductCategory[] = ['PHYSICAL_GOODS', 'CLOTHING', 'HOME_LIVING', 'ELECTRONICS', 'ACCESSORIES', 'OTHER']
-
-function slugify(value: string) {
-  return value.toLowerCase().normalize('NFKD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 70)
-}
-function safeFileName(value: string, extension: string) {
-  return value.split('').map(character => /[a-zA-Z0-9._ -]/.test(character) ? character : '_').join('').slice(0, 180) || 'digital-product.' + extension
+async function seller() {
+  const userId = (await getUserSession())?.userId
+  if (typeof userId !== 'string') return fail('Sign in required.', 401)
+  const merchant = await prisma.merchant.findUnique({
+    where: { userId, status: 'APPROVED' }, select: { id: true, businessType: true, status: true },
+  })
+  return merchant ?? fail('Approved merchant required.', 403)
 }
 
 export async function GET() {
-  const session = await getUserSession()
-  if (typeof session?.userId !== 'string') return NextResponse.json({ error: 'Sign in required' }, { status: 401 })
-  const merchant = await prisma.merchant.findUnique({
-    where: { userId: session.userId },
-    select: { id: true, status: true, businessType: true },
-  })
-  if (!merchant) return NextResponse.json({ error: 'Merchant account not found' }, { status: 404 })
+  const merchant = await seller()
+  if (merchant instanceof Response) return merchant
   const products = await prisma.digitalProduct.findMany({
-    where: { merchantId: merchant.id },
-    orderBy: { createdAt: 'desc' },
-    select: {
-      id: true, title: true, category: true, productType: true, price: true,
-      currency: true, status: true, rejectionReason: true, fileSize: true,
-      deliveryMinDays: true, deliveryMaxDays: true, codAvailable: true, createdAt: true,
-    },
+    where: { merchantId: merchant.id }, orderBy: { updatedAt: 'desc' }, include,
   })
-  return NextResponse.json({ merchantStatus: merchant.status, businessType: merchant.businessType, products })
+  return NextResponse.json({ merchantStatus: merchant.status, businessType: merchant.businessType,
+    products: products.map(reviewListing) }, { headers: { 'Cache-Control': 'private, no-store' } })
 }
 
-export async function POST(request: Request) {
-  const session = await getUserSession()
-  if (typeof session?.userId !== 'string') return NextResponse.json({ error: 'Sign in required' }, { status: 401 })
-  let storedPath: string | null = null
+export async function POST(request: Request) { return save(request, false) }
+export async function PATCH(request: Request) { return save(request, true) }
 
+async function save(request: Request, editing: boolean) {
+  const merchant = await seller()
+  if (merchant instanceof Response) return merchant
+  const origin = request.headers.get('origin')
+  if (request.headers.get('sec-fetch-site') === 'cross-site' ||
+      (origin && origin !== new URL(request.url).origin && origin !== process.env.NEXT_PUBLIC_SITE_URL))
+    return fail('Invalid request origin.', 403)
+  const uploads = new ProductUploads()
+  let committed = false
   try {
-    const merchant = await prisma.merchant.findUnique({
-      where: { userId: session.userId },
-      select: { id: true, status: true, businessType: true },
+    const form = await productForm(request)
+    const merchantId = merchant.id
+    const id = String(form.get('id') || '')
+    const existing = editing ? await prisma.digitalProduct.findFirst({ where: { id, merchantId }, include }) : null
+    if (editing && !existing) return fail('Product not found.', 404)
+    const previous = existing?.revisions[0] ?? existing
+    if (existing && (String(existing.editVersion) !== form.get('editVersion') ||
+        previous?.status === 'PENDING_REVIEW' || existing.status === 'ARCHIVED'))
+      return fail('Product changed or cannot be edited. Refresh your products.', 409)
+    const { fields, productType, status } = productInput(form)
+    if (merchant.businessType !== 'BOTH' && merchant.businessType !== productType)
+      return fail('This product type is not enabled for your account.', 403)
+    if (existing && existing.productType !== productType) return fail('Product type cannot change.', 400)
+    const documents = form.getAll('file').filter((f): f is File => typeof f !== 'string' && !!f.name)
+    if (documents.length > 1 || (productType === 'PHYSICAL' && documents.length))
+      return fail('Only a digital product accepts one download file.', 400)
+    if (documents.length && existing?.storageKey && existing.status === 'APPROVED')
+      return fail('Keep the published file for existing buyers. Use a separate listing for a different file.', 409)
+    const file = documents.length ? await uploads.document(documents[0]) : {
+      storageKey: previous?.storageKey ?? null, originalFileName: previous?.originalFileName ?? null,
+      fileSize: previous?.fileSize ?? null, extension: previous?.extension ?? null, mimeType: previous?.mimeType ?? null,
+    }
+    if (productType === 'DIGITAL' && status === 'PENDING_REVIEW' && !file.storageKey)
+      throw new ProductError('Choose a digital file before submitting.')
+    const images = form.getAll('images').filter((f): f is File => typeof f !== 'string' && !!f.name)
+    const imageKeys = images.length ? await uploads.gallery(images)
+      : form.get('clearImages') === 'true' ? [] : existing?.revisions[0]?.imageKeys ?? []
+    const version = (existing?.editVersion ?? 0) + 1
+    const revision = { id: randomUUID(), version, ...fields, ...file, status, imageKeys }
+    const base = {
+      ...listingFields(revision), status, rejectionReason: null, reviewedAt: null, reviewedBy: null,
+      coverImageUrl: imageKeys.length ? '/api/store/images/' + revision.id + '/0' : fields.coverImageUrl,
+    }
+    const product = await prisma.$transaction(async tx => {
+      const active = await tx.merchant.findUnique({ where: { id: merchantId, status: 'APPROVED' }, select: { id: true } })
+      if (!active) throw new ProductError('Approved merchant required.', 403)
+      if (existing) {
+        return tx.digitalProduct.update({
+          where: { id, merchantId, editVersion: existing.editVersion },
+          data: {
+            ...(existing.status === 'APPROVED' ? {} : base),
+            editVersion: version, revisions: { create: revision },
+          }, include,
+        })
+      }
+      const slug = fields.title.toLowerCase().replace(/[^a-z0-9]+/g, '-').slice(0, 70) + '-' + randomUUID().slice(0, 8)
+      return tx.digitalProduct.create({
+        data: { ...base, merchantId, productType, slug, editVersion: version, revisions: { create: revision } },
+        include,
+      })
     })
-    if (!merchant || merchant.status !== 'APPROVED') {
-      return NextResponse.json({ error: 'Only approved merchants can submit products.' }, { status: 403 })
-    }
-
-    const form = await request.formData()
-    const title = String(form.get('title') || '').trim()
-    const description = String(form.get('description') || '').trim()
-    const category = String(form.get('category') || '')
-    const priceText = String(form.get('price') || '')
-    const productType = String(form.get('productType') || 'DIGITAL')
-    const deliveryMinDays = productType === 'PHYSICAL' ? Number(form.get('deliveryMinDays')) : null
-    const deliveryMaxDays = productType === 'PHYSICAL' ? Number(form.get('deliveryMaxDays')) : null
-    const codAvailable = productType === 'PHYSICAL' && String(form.get('codAvailable')) === 'true'
-    const coverImageUrl = String(form.get('coverImageUrl') || '').trim() || null
-    const file = form.get('file')
-    const price = Number(priceText)
-
-    if (title.length < 3 || title.length > 100) return NextResponse.json({ error: 'Title must be 3–100 characters.' }, { status: 400 })
-    if (description.length < 20 || description.length > 5000) return NextResponse.json({ error: 'Description must be 20–5,000 characters.' }, { status: 400 })
-    if (productType !== 'DIGITAL' && productType !== 'PHYSICAL') return NextResponse.json({ error: 'Choose a valid product type.' }, { status: 400 })
-    if (productType === 'DIGITAL' && merchant.businessType === 'PHYSICAL') return NextResponse.json({ error: 'Your merchant account is approved for physical products only.' }, { status: 403 })
-    if (productType === 'PHYSICAL' && merchant.businessType === 'DIGITAL') return NextResponse.json({ error: 'Your merchant account is approved for digital products only.' }, { status: 403 })
-
-    const allowedCategories = productType === 'DIGITAL' ? digitalCategories : physicalCategories
-    if (!allowedCategories.includes(category as DigitalProductCategory)) {
-      return NextResponse.json({ error: 'Choose a category valid for this product type.' }, { status: 400 })
-    }
-    if (!Number.isFinite(price) || price < 1 || price > 10000000 || !/^\d{1,8}(\.\d{1,2})?$/.test(priceText)) {
-      return NextResponse.json({ error: 'Enter a valid price of at least ₹1 with up to two decimal places.' }, { status: 400 })
-    }
-
-    if (productType === 'PHYSICAL') {
-      if (!Number.isInteger(deliveryMinDays) || !Number.isInteger(deliveryMaxDays) ||
-          deliveryMinDays! < 1 || deliveryMaxDays! < deliveryMinDays! || deliveryMaxDays! > 90) {
-        return NextResponse.json({ error: 'Physical products require a valid delivery window between 1 and 90 days.' }, { status: 400 })
-      }
-      if (file instanceof File && file.size > 0) {
-        return NextResponse.json({ error: 'Physical products do not need a digital download file.' }, { status: 400 })
-      }
-      if (coverImageUrl && !/^https:\/\//i.test(coverImageUrl) && !coverImageUrl.startsWith('/')) {
-        return NextResponse.json({ error: 'Product image must be an HTTPS URL or a site-local path.' }, { status: 400 })
-      }
-    } else if (!(file instanceof File) || !productFileTypes[file.type] || file.size < 1 || file.size > productMaxFileSize()) {
-      return NextResponse.json({ error: 'Digital products require a supported file: PDF, ZIP, Office documents, EPUB or TXT.' }, { status: 400 })
-    }
-
-    let storageKey: string | null = null
-    let originalFileName: string | null = null
-    let mimeType: string | null = null
-    let extension: string | null = null
-    let fileSize: number | null = null
-
-    if (productType === 'DIGITAL' && file instanceof File) {
-      const root = await prepareProductStorage()
-      await assertProductStorageCapacity(root, file.size)
-      extension = productFileTypes[file.type]
-      storageKey = randomUUID() + '.' + extension
-      storedPath = path.join(root, storageKey)
-      await writeFile(storedPath, Buffer.from(await file.arrayBuffer()), { flag: 'wx', mode: 0o640 })
-      originalFileName = safeFileName(file.name, extension)
-      mimeType = file.type
-      fileSize = file.size
-    }
-
-    const slug = slugify(title) + '-' + randomUUID().slice(0, 8)
-    const product = await prisma.digitalProduct.create({
-      data: {
-        merchantId: merchant.id,
-        title,
-        slug,
-        description,
-        category: category as DigitalProductCategory,
-        price,
-        currency: 'INR',
-        salesChannel: 'CHECKOUT',
-        productType: productType as StoreProductType,
-        deliveryMinDays,
-        deliveryMaxDays,
-        codAvailable,
-        coverImageUrl,
-        status: 'PENDING_REVIEW',
-        originalFileName,
-        storageKey,
-        mimeType,
-        extension,
-        fileSize,
-      },
-      select: {
-        id: true, title: true, category: true, productType: true, price: true,
-        currency: true, status: true, deliveryMinDays: true, deliveryMaxDays: true,
-        codAvailable: true, createdAt: true,
-      },
-    })
-    return NextResponse.json({ success: true, product }, { status: 201 })
+    committed = true
+    return NextResponse.json({ success: true, product: reviewListing(product) }, { status: editing ? 200 : 201 })
   } catch (error) {
-    if (storedPath) await unlink(storedPath).catch(() => undefined)
-    console.error('LM Store product submission failed', error)
-    return NextResponse.json({ error: error instanceof Error ? error.message : 'Unable to submit product.' }, { status: 500 })
+    if (!committed) await uploads.discard()
+    if (error instanceof ProductError) return fail(error.message, error.status)
+    if (error && typeof error === 'object' && 'code' in error && ['P2025','P2002'].includes(String(error.code)))
+      return fail('Product changed. Refresh before saving.', 409)
+    return fail('Unable to save this product.', 500)
   }
 }

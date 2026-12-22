@@ -1,10 +1,54 @@
 import { getSession } from '@/lib/auth'
-import { prisma } from '@/lib/db'
+import { moderationQueue } from '@/lib/store/catalog'
 import { redirect } from 'next/navigation'
 import ReviewActions from './ReviewActions'
+import Image from 'next/image'
+
 export const dynamic = 'force-dynamic'
-export default async function AdminDigitalProductsPage(){
- const session=await getSession();if(!session?.username)redirect('/admin/login')
- const products=await prisma.digitalProduct.findMany({orderBy:[{status:'asc'},{createdAt:'desc'}],include:{merchant:{select:{storeName:true,businessName:true,user:{select:{email:true,phone:true}}}}}})
- return <div className="space-y-6"><div><h1 className="text-2xl font-bold text-gray-100">Digital products</h1><p className="mt-1 text-sm text-gray-500">Review merchant submissions before they can appear in LM Store.</p></div><div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">{['PENDING_REVIEW','APPROVED','REJECTED','ARCHIVED'].map(status=><div key={status} className="rounded-xl border border-gray-800 bg-gray-900 p-4"><p className="text-xs text-gray-500">{status.replaceAll('_',' ')}</p><p className="mt-1 text-2xl font-bold text-gray-100">{products.filter(p=>p.status===status).length}</p></div>)}</div>{products.length===0?<div className="rounded-2xl border border-gray-800 bg-gray-900 p-12 text-center text-sm text-gray-500">No digital product submissions yet.</div>:<div className="space-y-4">{products.map(p=><article key={p.id} className="rounded-2xl border border-gray-800 bg-gray-900 p-5"><div className="flex flex-wrap items-start justify-between gap-3"><div><h2 className="text-lg font-semibold text-gray-100">{p.title}</h2><p className="mt-1 text-sm text-gray-400">{p.merchant.storeName} · {p.merchant.businessName} · {p.merchant.user.email||p.merchant.user.phone||'No account contact'}</p></div><span className="rounded-full bg-gray-800 px-3 py-1 text-xs font-semibold text-gray-300">{p.status.replaceAll('_',' ')}</span></div><p className="mt-3 whitespace-pre-wrap text-sm leading-6 text-gray-400">{p.description}</p><div className="mt-3 flex flex-wrap gap-x-5 gap-y-1 text-xs text-gray-500"><span>{p.category}</span><span>₹{Number(p.price).toFixed(2)} {p.currency}</span><span>{p.salesChannel}</span><span>{(p.fileSize/1024/1024).toFixed(2)} MB</span><span>{p.originalFileName}</span><span>{p.createdAt.toLocaleString('en-IN')}</span></div>{p.rejectionReason&&<p className="mt-3 text-sm text-red-300">Previous reason: {p.rejectionReason}</p>}<ReviewActions id={p.id} status={p.status}/></article>)}</div>}</div>
+
+export default async function AdminDigitalProductsPage() {
+  if (!(await getSession())?.username) redirect('/login')
+  const products = await moderationQueue()
+  return <div className="space-y-6">
+    <h1 className="text-2xl font-bold text-gray-100">Store products</h1>
+    <div className="grid grid-cols-2 gap-3 lg:grid-cols-5">
+      {['PENDING_REVIEW','APPROVED','REJECTED','DRAFT','ARCHIVED'].map(status =>
+        <div key={status} className="rounded-xl border border-gray-800 bg-gray-900 p-4">
+          <p className="text-xs text-gray-400">{status.replaceAll('_', ' ')}</p>
+          <p className="text-2xl text-white">{products.filter(p => p.status === status).length}</p>
+        </div>)}
+    </div>
+    {!products.length && <p className="text-gray-400">No products yet.</p>}
+    {products.map(p => (
+      <article key={p.id} className="space-y-4 break-words rounded-2xl border border-gray-800 bg-gray-900 p-5 text-sm text-gray-300">
+        <header className="flex flex-wrap justify-between gap-3">
+          <div className="min-w-0">
+            <h2 className="text-lg font-semibold text-white">{p.title}</h2>
+            <p>{p.merchant.storeName} · {p.merchant.businessName} · {p.merchant.user.email || p.merchant.user.phone}</p>
+            <p>{p.productType} · {p.category} · {p.submittedAt.toLocaleString('en-IN')}</p>
+          </div>
+          <div>{p.status.replaceAll('_', ' ')}{p.live && p.status !== 'APPROVED' && ' · Previous version live'}</div>
+        </header>
+        <div className="flex flex-wrap gap-3">
+          {(p.images.length ? p.images : p.coverImageUrl ? [p.coverImageUrl] : []).map((src, index) =>
+            <a key={src} href={src} target="_blank" rel="noreferrer">
+              <Image unoptimized src={src} alt={p.title + ' · ' + (index + 1)} width={128} height={128}
+                referrerPolicy="no-referrer" className="h-32 rounded-lg object-contain" />
+            </a>)}
+        </div>
+        <p className="whitespace-pre-wrap">{p.description}</p>
+        <p>{p.currency} {p.price.toFixed(2)} · List {p.listPrice.toFixed(2)} · Discount {String(p.discount)}</p>
+        {p.productType === 'DIGITAL' ? <div>
+          <p>{p.originalFileName || 'No file'} · {p.mimeType} · {p.fileSize == null ? 'Size unavailable' : p.fileSize.toLocaleString() + ' bytes'}</p>
+          <p className="whitespace-pre-line">{p.downloadInfo}</p>
+        </div> : <div className="space-y-1">
+          <p>Stock {p.stock ?? '—'} · {p.weightGrams ?? '—'} g · {p.lengthMm ?? '—'} × {p.widthMm ?? '—'} × {p.heightMm ?? '—'} mm</p>
+          <p>Shipping {p.shippingCharge?.toFixed(2) ?? '—'} · {p.deliveryMinDays}–{p.deliveryMaxDays} days · COD {p.codAvailable ? 'Yes' : 'No'}</p>
+          <p className="whitespace-pre-line">Returns · {p.returnInfo || 'Unspecified'}</p>
+        </div>}
+        {p.rejectionReason && <p className="text-red-300">Reason · {p.rejectionReason}</p>}
+        <ReviewActions id={p.id} status={p.status} editVersion={p.editVersion} />
+      </article>
+    ))}
+  </div>
 }

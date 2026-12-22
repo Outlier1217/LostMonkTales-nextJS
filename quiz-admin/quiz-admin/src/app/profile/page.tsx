@@ -42,6 +42,7 @@ export default async function ProfilePage() {
           <p className="mt-4 max-w-2xl text-base leading-7 text-[#5f564f]">Keep your details, saved discoveries, and quiz progress together.</p>
         </div>
 
+        <Link className="my-5 inline-block font-semibold underline" href="/profile/orders">Orders and downloads →</Link>
         <ProfileClient user={{ id: user.id, email: user.email, phone: user.phone, image: user.image }} />
 
         <section className="mt-14">
