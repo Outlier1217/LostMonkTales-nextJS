@@ -5,6 +5,7 @@ assert.equal(db.host, '127.0.0.1:55445')
 assert.equal(db.pathname, '/replay')
 assert.ok(process.env.RAZORPAY_KEY_ID?.startsWith('rzp_test_fixture'))
 const original = global.fetch
+const refunds = new Map()
 const orders = new Map()
 global.fetch = async function(input, init) {
   const url = new URL(input instanceof Request ? input.url : input)
@@ -18,6 +19,20 @@ global.fetch = async function(input, init) {
     const order = { id: 'order_' + receipt, amount, currency, receipt, status: 'created' }
     orders.set(receipt, order)
     return Response.json(order)
+  }
+  if (url.pathname.endsWith('/refund') && init.method === 'POST') {
+    const { amount, receipt } = JSON.parse(init.body)
+    assert.equal(new Headers(init.headers).get('X-Refund-Idempotency'), receipt)
+    const id = 'rfnd_' + receipt
+    if (refunds.has(id)) return new Response(null, { status: 409 })
+    const refund = { id, receipt, payment_id: url.pathname.split('/')[3], currency: 'INR', amount,
+      status: amount === 111 ? 'failed' : amount === 500 ? 'pending' : 'processed' }
+    refunds.set(id, refund)
+    return Response.json(amount === 222 ? { ...refund, amount: 999 } : refund)
+  }
+  if (url.pathname.startsWith('/v1/refunds/')) {
+    const refund = refunds.get(url.pathname.split('/').pop())
+    return Response.json(refund ? { ...refund, status: 'processed' } : {})
   }
   const id = url.pathname.split('/').pop()
   const match = /^pay_(ok|pending|failed|wrong|foreign)(.+)$/.exec(id)

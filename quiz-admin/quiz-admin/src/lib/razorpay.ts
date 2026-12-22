@@ -9,12 +9,13 @@ export function razorpayConfig() {
   return { keyId, keySecret }
 }
 
-export async function razorpayRequest(endpoint: string, body?: Record<string, unknown>): Promise<unknown> {
+export async function razorpayRequest(endpoint: string, body?: Record<string, unknown>, refundKey?: string): Promise<unknown> {
   const { keyId, keySecret } = razorpayConfig()
   try {
     const res = await fetch('https://api.razorpay.com/v1/' + endpoint, {
       method: body ? 'POST' : 'GET',
       headers: {
+        ...(refundKey ? { "X-Refund-Idempotency": refundKey } : {}),
         Authorization: 'Basic ' + Buffer.from(keyId + ':' + keySecret).toString('base64'),
         'Content-Type': 'application/json',
       },

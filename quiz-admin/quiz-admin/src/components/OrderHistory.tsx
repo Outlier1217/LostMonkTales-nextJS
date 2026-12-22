@@ -1,3 +1,4 @@
+import { RefundPanel } from '@/components/RefundPanel'
 import Link from 'next/link'
 import { redirect } from 'next/navigation'
 import { history, viewer, type Role } from '@/lib/store/history'
@@ -32,10 +33,12 @@ export async function OrderHistory({ role, query }: { role: Role; query: { after
           {order.items.map(item => <section key={item.id} className="border-t py-3">
             <h3 className="font-semibold">{item.quantity} × {item.title} · {item.lineTotal.toFixed(2)}</h3>
             <OrderTracking role={role} orderId={order.id} item={item} ready={order.ready} cod={order.paymentMethod === 'COD'} />
+            <RefundPanel order={order} itemId={item.id} role={role} />
             {admin && item.collection && <p>Receipt {item.collection.reference}</p>}
             {admin && item.grant?.activity?.map(a => <p key={a.id}>{stamp(a.createdAt)} · Download {a.outcome}</p>)}
           </section>)}
         </>}
+        {order.source === "legacy" && <RefundPanel order={order} role={role} />}
         {order.source === 'legacy' && order.grant?.activity.map(a =>
           <p key={a.id}>{stamp(a.createdAt)} · Download {a.outcome}</p>)}
         {customer && <Link className="inline-block font-semibold underline" href={'/store/orders/' + order.id + '?source=' + order.source}>View order and downloads →</Link>}

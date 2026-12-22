@@ -55,8 +55,13 @@ export default async function MerchantDashboardPage() {
             <section className="rounded-3xl bg-[#211a14] p-6 text-white md:p-8">
               <h2 className="lm-mono text-xs uppercase tracking-widest text-[#f6c988]">Gross sales · All time</h2>
               {sales.length ? sales.map(s => <div key={s.currency} className="mt-4 flex flex-wrap items-baseline justify-between gap-3">
-                <p className="lm-display break-all text-3xl md:text-4xl">{s.currency} {s.gross}</p>
+                <p className="lm-display break-all text-3xl md:text-4xl">{s.currency} {s.gross.toFixed(2)}</p>
                 <p className="text-sm">{s.paid} paid of {s.orders} orders</p>
+                <div className="w-full text-sm">
+                  <p>Online {s.online.toFixed(2)} · COD received {s.collected.toFixed(2)} · COD due {s.codDue.toFixed(2)}</p>
+                  <p>Refunds {s.refunded.toFixed(2)} · Net shipping {s.netShipping.toFixed(2)}</p>
+                  <p>Commission {s.commission?.toFixed(2) ?? 'needs review'} · Merchant share {s.payable?.toFixed(2) ?? 'needs review'}</p>
+                </div>
               </div>) : <p className="lm-display mt-4 text-2xl">No orders yet</p>}
               <p className="mt-4 text-xs leading-5 text-[#e1d5c5]">Paid merchandise before commission. Order counts include unpaid orders. Uncollected cash on delivery is excluded from sales.</p>
             </section>
