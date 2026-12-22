@@ -36,13 +36,13 @@ export default async function ProfilePage() {
   return (
     <main className="lm-page">
       <section className="section-shell py-16 md:py-20">
-        <div className="mb-10">
+        <div className="mb-8">
           <p className="lm-mono mb-3 text-[0.68rem] text-[#ca6706]">Your account</p>
           <h1 className="lm-display text-4xl text-[#171310] md:text-6xl">Profile</h1>
           <p className="mt-4 max-w-2xl text-base leading-7 text-[#5f564f]">Keep your details, saved discoveries, and quiz progress together.</p>
         </div>
 
-        <Link className="my-5 inline-block font-semibold underline" href="/profile/orders">Orders and downloads →</Link>
+        <Link className="lm-action mb-6" href="/profile/orders">Orders and downloads →</Link>
         <ProfileClient user={{ id: user.id, email: user.email, phone: user.phone, image: user.image }} />
 
         <section className="mt-14">

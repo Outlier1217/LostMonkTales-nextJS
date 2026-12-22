@@ -70,7 +70,7 @@ export function ArchitectureList({ projects }: { projects: any[] }) {
               </p>
             </div>
 
-            <div className="flex items-center gap-2 flex-none">
+            <div className="flex max-w-full flex-wrap items-center gap-2">
               <span className="text-xs px-2 py-1 rounded-md bg-gray-800 text-gray-300">
                 {CATEGORY_LABELS[project.category] || project.category}
               </span>
@@ -86,6 +86,7 @@ export function ArchitectureList({ projects }: { projects: any[] }) {
               </button>
 
               <Link
+                aria-label="Edit project"
                 href={`/admin/architecture/${project.id}`}
                 className="p-1.5 rounded-lg border border-gray-700 text-gray-300 hover:bg-gray-800 transition-all"
               >
@@ -93,7 +94,7 @@ export function ArchitectureList({ projects }: { projects: any[] }) {
               </Link>
 
               <button
-                onClick={() => handleDelete(project.id)}
+                aria-label="Delete project" onClick={() => handleDelete(project.id)}
                 disabled={busyId === project.id}
                 className="p-1.5 rounded-lg border border-gray-700 text-red-400 hover:bg-red-950 transition-all disabled:opacity-50"
               >

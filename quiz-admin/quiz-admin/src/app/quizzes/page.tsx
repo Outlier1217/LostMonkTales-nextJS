@@ -32,7 +32,6 @@ export default async function QuizzesPage({ searchParams }: { searchParams: { q?
           <p className="lm-mono mb-3 text-[0.68rem] text-[#ca6706]">Play</p>
           <h1 className="lm-display text-4xl text-[#171310] md:text-6xl">Curated quizzes</h1>
           <div className="mt-6"><LiveSearch value={q} placeholder="Search quizzes by title, topic, or keyword" /></div>
-          <div className="mt-10"><NewsletterSignup compact title="Never miss a new challenge" description="Get notified when fresh quizzes and curious challenges are published." /></div>
         </div>
 
         {quizzes.length === 0 ? (
@@ -63,6 +62,7 @@ export default async function QuizzesPage({ searchParams }: { searchParams: { q?
             ))}
           </div>
         )}
+        <div className="mt-10"><NewsletterSignup compact title="Never miss a new challenge" description="Get notified when fresh quizzes and curious challenges are published." /></div>
       </section>
     </main>
   )

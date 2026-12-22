@@ -26,7 +26,7 @@ export default async function AdminDashboard() {
       <div className="flex items-center justify-between">
         <div>
           <h1 className="text-2xl font-bold text-gray-100">Dashboard</h1>
-          <p className="text-sm text-gray-500 mt-1">Manage your quiz content</p>
+          <p className="text-sm text-gray-500 mt-1">Manage quizzes, content, store activity and customer accounts.</p>
         </div>
         <Link href="/admin/quizzes/new">
           <Button size="lg">
@@ -37,7 +37,7 @@ export default async function AdminDashboard() {
       </div>
 
       {/* Stats */}
-      <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
+      <div className="studio-stats grid grid-cols-2 gap-4 md:grid-cols-3 xl:grid-cols-5">
         {[
           { label: 'Total Quizzes', value: stats.total, icon: BookOpen, color: 'text-violet-400' },
           { label: 'Published', value: stats.published, icon: CheckCircle, color: 'text-emerald-400' },

@@ -30,7 +30,16 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en" className={`${fraunces.variable} ${inter.variable} ${plexMono.variable}`}>
+    <html lang="en" suppressHydrationWarning className={`${fraunces.variable} ${inter.variable} ${plexMono.variable}`}>
+      <head>
+        {/* Apply the saved preference before the browser paints any page content. */}
+        <script dangerouslySetInnerHTML={{ __html: `(function(){
+          var t;
+          try { t = localStorage.getItem('lm-theme') } catch(e) {}
+          document.documentElement.dataset.theme = t === 'light' || t === 'dark' ? t :
+            (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light')
+        })()` }} />
+      </head>
       <body>
         <div className="site-shell">
           <SiteHeader />

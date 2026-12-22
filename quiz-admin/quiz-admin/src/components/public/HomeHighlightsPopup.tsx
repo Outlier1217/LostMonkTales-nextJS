@@ -2,7 +2,8 @@
 
 import Link from 'next/link'
 import { X } from 'lucide-react'
-import { useEffect, useState } from 'react'
+import { useDialogFocus } from './useDialogFocus'
+import { useCallback, useEffect, useState } from 'react'
 
 type Highlight = {
   title: string
@@ -13,6 +14,8 @@ type Highlight = {
 
 export default function HomeHighlightsPopup({ blog, course }: { blog?: Highlight; course?: Highlight }) {
   const [open, setOpen] = useState(false)
+  const dismissDialog = useCallback(() => setOpen(false), [])
+  const dialog = useDialogFocus(open, dismissDialog)
 
   useEffect(() => {
     const timer = window.setTimeout(() => setOpen(true), 5000)
@@ -22,7 +25,7 @@ export default function HomeHighlightsPopup({ blog, course }: { blog?: Highlight
   if (!open || (!blog && !course)) return null
 
   return (
-    <div className="fixed inset-0 z-[70] flex items-center justify-center bg-[#171310]/45 p-4 backdrop-blur-sm" role="dialog" aria-modal="true" aria-labelledby="home-highlights-title">
+    <div className="fixed inset-0 z-[70] flex items-center justify-center bg-[#171310]/45 p-4 backdrop-blur-sm" ref={dialog} role="dialog" aria-modal="true" aria-labelledby="home-highlights-title">
       <div className="relative w-full max-w-2xl rounded-[2rem] border border-[#eadbc0] bg-[#f7f2eb] p-6 shadow-2xl md:p-8">
         <button type="button" onClick={() => setOpen(false)} aria-label="Close highlights" className="absolute right-4 top-4 rounded-full p-2 text-[#5f564f] transition hover:bg-[#eadcc3] hover:text-[#171310]">
           <X className="h-5 w-5" />

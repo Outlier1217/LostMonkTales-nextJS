@@ -15,12 +15,12 @@ export async function OrderHistory({ role, query }: { role: Role; query: { after
   if (next) params.set('after', next)
   const admin = role === 'admin'
   const customer = role === 'store'
-  return <main className="lm-page">
+  return <main className="lm-page order-history">
     <div className="section-shell max-w-4xl space-y-5 py-10 text-stone-900">
-      <Link className="text-sm underline" href={customer ? '/profile' : admin ? '/admin' : '/merchant/dashboard'}>← Back to dashboard</Link>
+      <Link className="text-sm underline" href={customer ? '/profile' : admin ? '/admin' : '/merchant/dashboard'}>← {customer ? 'Back to profile' : 'Back to dashboard'}</Link>
       <h1 className="lm-display text-4xl">{customer ? 'Orders and downloads' : admin ? 'Store orders' : 'Your store orders'}</h1>
       {admin && <nav className="flex gap-5 underline"><Link href="/admin/orders">All orders</Link><Link href="?review=1">Needs review</Link></nav>}
-      {!orders.length && <p>No matching purchases.</p>}
+      {!orders.length && <p role="status" className="rounded-2xl border bg-white p-8 text-center text-stone-600">No matching purchases.</p>}
       {orders.map(order => <article key={order.source + order.id} className="space-y-3 break-words rounded-3xl border border-[#eadbc0] bg-white p-6">
         <p className="text-xs text-stone-600">{stamp(order.createdAt)} · {order.source} · {order.id}</p>
         {order.review && <strong className="text-red-800">Needs review</strong>}

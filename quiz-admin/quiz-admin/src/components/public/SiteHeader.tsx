@@ -1,8 +1,10 @@
 'use client'
 
+import ThemeSwitch from './ThemeSwitch'
 import Image from 'next/image'
 import Link from 'next/link'
-import { useEffect, useState } from 'react'
+import { useDialogFocus } from './useDialogFocus'
+import { useCallback, useEffect, useState } from 'react'
 import { usePathname, useRouter } from 'next/navigation'
 import { createPortal } from 'react-dom'
 import { Menu, X, UserCircle2 } from 'lucide-react'
@@ -30,7 +32,21 @@ export function SiteHeader() {
   const router = useRouter()
   const pathname = usePathname()
   const [menuOpen, setMenuOpen] = useState(false)
+  useEffect(() => {
+    if (!menuOpen) return
+    function dismiss(e: KeyboardEvent) {
+      if (e.key === 'Escape') {
+        setMenuOpen(false)
+        document.getElementById('menu-button')?.focus()
+      }
+    }
+    document.addEventListener('keydown', dismiss)
+    return () => document.removeEventListener('keydown', dismiss)
+  }, [menuOpen])
+
   const [authOpen, setAuthOpen] = useState(false)
+  const dismissDialog = useCallback(() => setAuthOpen(false), [])
+  const dialog = useDialogFocus(authOpen, dismissDialog)
   const [authMode, setAuthMode] = useState<'signin' | 'signup'>('signin')
   const [user, setUser] = useState<UserState | null>(null)
   const [loadingUser, setLoadingUser] = useState(true)
@@ -152,21 +168,23 @@ export function SiteHeader() {
   }
 
   return (
-    <header className="sticky top-0 z-50 border-b border-[#e5dbc5] bg-[#f7f2eb]/90 backdrop-blur-md">
-      <div className="section-shell flex items-center justify-between gap-3 py-3">
-        <Link href="/" className="flex items-center" aria-label="Lost Monk Tales home">
-          <Image src="/lostmonktales-logo.png" alt="Lost Monk Tales logo" width={220} height={58} priority className="h-10 w-auto md:h-12" />
+    <header className="lm-header sticky top-0 z-50 backdrop-blur-md">
+      <div className="section-shell flex items-center gap-2 py-3">
+        <Link href="/" className="brand flex shrink-0 items-center gap-2" aria-label="Lost Monk Tales home">
+          <Image src="/lostmonktales-logo.png" alt="Lost Monk Tales logo" width={42} height={40} priority className="h-10 w-auto" />
+          <span className="lm-display">Lost Monk Tales</span>
         </Link>
 
-        <nav className="hidden items-center gap-7 md:flex">
+        <nav className="site-nav hidden items-center xl:flex">
           {navItems.map(item => (
-            <Link key={item.href} href={item.href} className="whitespace-nowrap text-sm font-medium text-[#1f1b19] transition hover:text-[#ca6706]">
+            <Link key={item.href} href={item.href} aria-current={pathname === item.href || pathname.startsWith(item.href + '/') ? 'page' : undefined} className="whitespace-nowrap text-sm font-medium text-[#1f1b19] transition hover:text-[#ca6706]">
               {item.label}
             </Link>
           ))}
         </nav>
 
-        <div className="hidden items-center gap-3 md:flex">
+        <ThemeSwitch />
+        <div className="hidden items-center gap-2 xl:flex">
           {!loadingUser && user ? (
             <div className="flex items-center gap-3">
               <Link href="/profile" aria-label="Open profile">
@@ -196,19 +214,19 @@ export function SiteHeader() {
 
         <button
           type="button"
-          aria-label="Toggle navigation"
+          id="menu-button" aria-expanded={menuOpen} aria-controls={menuOpen ? "mobile-nav" : undefined} aria-label="Toggle navigation"
           onClick={() => setMenuOpen(!menuOpen)}
-          className="inline-flex items-center justify-center rounded-full border border-[#d7c3a1] p-2 text-[#171310] md:hidden"
+          className="inline-flex items-center justify-center rounded-full border border-[#d7c3a1] p-2 text-[#171310] xl:hidden"
         >
           {menuOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
         </button>
       </div>
 
       {menuOpen && (
-        <div className="border-t border-[#e5dbc5] bg-[#f7f2eb] px-4 py-4 md:hidden">
-          <div className="flex flex-col gap-3">
+        <div id="mobile-nav" className="px-5 py-4 xl:hidden">
+          <div className="flex flex-col gap-1">
             {navItems.map(item => (
-              <Link key={item.href} href={item.href} onClick={() => setMenuOpen(false)} className="text-base font-medium text-[#1f1b19]">
+              <Link key={item.href} href={item.href} aria-current={pathname === item.href || pathname.startsWith(item.href + '/') ? 'page' : undefined} onClick={() => setMenuOpen(false)} className="text-base font-medium text-[#1f1b19]">
                 {item.label}
               </Link>
             ))}
@@ -246,15 +264,15 @@ export function SiteHeader() {
 
       {authOpen && typeof document !== 'undefined' && createPortal(
         <div className="fixed inset-0 z-[60] flex items-start justify-center overflow-y-auto bg-[#171310]/35 p-4 backdrop-blur-[1px]">
-          <div className="my-4 w-full max-w-[440px] rounded-[1.5rem] border border-[#e3d5ba] bg-[#f4efe8] p-5 shadow-[0_24px_70px_rgba(23,19,16,0.18)] sm:my-8">
+          <div ref={dialog} role="dialog" aria-modal="true" aria-labelledby="auth-title" className="my-4 w-full max-w-[440px] rounded-[1.5rem] border border-[#e3d5ba] bg-[#f4efe8] p-5 shadow-[0_24px_70px_rgba(23,19,16,0.18)] sm:my-8">
             <div className="mb-5 flex items-center justify-between">
               <div>
                 <p className="lm-mono text-[0.62rem] text-[#ca6706]">{authMode === 'signin' ? 'Welcome back' : 'Create account'}</p>
-                <h3 className="lm-display text-3xl text-[#171310]">
+                <h3 id="auth-title" className="lm-display text-3xl text-[#171310]">
                   {authMode === 'signin' ? 'Sign in' : 'Sign up'}
                 </h3>
               </div>
-              <button onClick={() => setAuthOpen(false)} className="rounded-full border border-[#d7c3a1] p-2 text-[#171310]">
+              <button aria-label="Close account dialog" onClick={() => setAuthOpen(false)} className="rounded-full border border-[#d7c3a1] p-2 text-[#171310]">
                 <X className="h-4 w-4" />
               </button>
             </div>
@@ -263,12 +281,12 @@ export function SiteHeader() {
               {authMode === 'signup' ? (
                 <>
                   <div className="space-y-2">
-                    <label className="text-sm font-medium text-[#171310]">Email</label>
-                    <input value={formData.email} onChange={e => setFormData({ ...formData, email: e.target.value })} type="email" placeholder="you@example.com" className="w-full rounded-xl border border-[#d7c3a1] bg-white px-3 py-2.5 text-[#171310] outline-none ring-0 placeholder:text-[#8b7d73] focus:border-[#f2801c]" />
+                    <label className="text-sm font-medium text-[#171310]" htmlFor="auth-email">Email</label>
+                    <input id="auth-email" value={formData.email} onChange={e => setFormData({ ...formData, email: e.target.value })} type="email" placeholder="you@example.com" className="w-full rounded-xl border border-[#d7c3a1] bg-white px-3 py-2.5 text-[#171310] outline-none ring-0 placeholder:text-[#8b7d73] focus:border-[#f2801c]" />
                   </div>
                   <div className="space-y-2">
-                    <label className="text-sm font-medium text-[#171310]">Phone</label>
-                    <input value={formData.phone} onChange={e => setFormData({ ...formData, phone: e.target.value })} type="tel" placeholder="+91 98765 43210" className="w-full rounded-xl border border-[#d7c3a1] bg-white px-3 py-2.5 text-[#171310] outline-none ring-0 placeholder:text-[#8b7d73] focus:border-[#f2801c]" />
+                    <label className="text-sm font-medium text-[#171310]" htmlFor="auth-phone">Phone</label>
+                    <input id="auth-phone" value={formData.phone} onChange={e => setFormData({ ...formData, phone: e.target.value })} type="tel" placeholder="+91 98765 43210" className="w-full rounded-xl border border-[#d7c3a1] bg-white px-3 py-2.5 text-[#171310] outline-none ring-0 placeholder:text-[#8b7d73] focus:border-[#f2801c]" />
                   </div>
                   <div className="space-y-2">
                     <label className="text-sm font-medium text-[#171310]">Profile image (optional)</label>
@@ -287,14 +305,14 @@ export function SiteHeader() {
                 </>
               ) : (
                 <div className="space-y-2">
-                  <label className="text-sm font-medium text-[#171310]">Email or phone</label>
-                  <input value={formData.identifier} onChange={e => setFormData({ ...formData, identifier: e.target.value })} type="text" placeholder="your email or phone" className="w-full rounded-xl border border-[#d7c3a1] bg-white px-3 py-2.5 text-[#171310] outline-none ring-0 placeholder:text-[#8b7d73] focus:border-[#f2801c]" />
+                  <label className="text-sm font-medium text-[#171310]" htmlFor="auth-identifier">Email or phone</label>
+                  <input id="auth-identifier" value={formData.identifier} onChange={e => setFormData({ ...formData, identifier: e.target.value })} type="text" placeholder="your email or phone" className="w-full rounded-xl border border-[#d7c3a1] bg-white px-3 py-2.5 text-[#171310] outline-none ring-0 placeholder:text-[#8b7d73] focus:border-[#f2801c]" />
                 </div>
               )}
 
               <div className="space-y-2">
-                <label className="text-sm font-medium text-[#171310]">Password</label>
-                <input value={formData.password} onChange={e => setFormData({ ...formData, password: e.target.value })} type="password" placeholder="Enter password" className="w-full rounded-xl border border-[#d7c3a1] bg-white px-3 py-2.5 text-[#171310] outline-none ring-0 placeholder:text-[#8b7d73] focus:border-[#f2801c]" />
+                <label className="text-sm font-medium text-[#171310]" htmlFor="auth-password">Password</label>
+                <input id="auth-password" value={formData.password} onChange={e => setFormData({ ...formData, password: e.target.value })} type="password" placeholder="Enter password" className="w-full rounded-xl border border-[#d7c3a1] bg-white px-3 py-2.5 text-[#171310] outline-none ring-0 placeholder:text-[#8b7d73] focus:border-[#f2801c]" />
               </div>
 
               {error && (
