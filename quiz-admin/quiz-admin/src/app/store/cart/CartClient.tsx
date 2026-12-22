@@ -1,4 +1,5 @@
 'use client'
+import { DeliveryEstimate } from '@/components/DeliveryEstimate'
 import Link from 'next/link'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { readStoreCart, subscribeStoreCart, writeStoreCart, type StoreCartEntry } from '@/lib/store-cart'
@@ -153,7 +154,7 @@ export default function CartClient() {
         {item.product.coverImageUrl?<img src={item.product.coverImageUrl} alt="" className="h-24 w-24 rounded-xl object-cover"/>:<div className="flex h-24 w-24 items-center justify-center rounded-xl bg-[#f1e5d2]">✦</div>}
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap justify-between gap-2"><div><Link href={'/store/products/'+item.product.slug} className="font-semibold text-[#171310]">{item.product.title}</Link><p className="mt-1 text-xs text-[#71665d]">{item.product.productType} · {item.product.merchant.storeName}</p></div><strong>₹{quote ? Number(quote.lines.find(l => l.productId === item.product.id)?.lineTotal).toFixed(2) : '…'}</strong></div>
-          {item.product.productType==='PHYSICAL'&&<p className="mt-2 text-xs text-[#71665d]">Delivery: {item.product.deliveryMinDays}–{item.product.deliveryMaxDays} days · COD {item.product.codAvailable?'available':'unavailable'}</p>}
+          {item.product.productType==='PHYSICAL'&&<p className="mt-2 text-xs text-[#71665d]">Delivery: <DeliveryEstimate deliveryMinDays={item.product.deliveryMinDays} deliveryMaxDays={item.product.deliveryMaxDays} /> · COD {item.product.codAvailable?'available':'unavailable'}</p>}
           <div className="mt-3 flex items-center gap-3"><label className="text-xs">Qty <select value={item.quantity} onChange={e=>qty(item.product.id,Number(e.target.value))} className="ml-2 rounded-lg border px-2 py-1">{Array.from({length:10},(_,i)=><option key={i+1} value={i+1}>{i+1}</option>)}</select></label><button type="button" onClick={()=>remove(item.product.id)} className="text-xs text-red-700 underline">Remove</button></div>
         </div>
       </article>)}

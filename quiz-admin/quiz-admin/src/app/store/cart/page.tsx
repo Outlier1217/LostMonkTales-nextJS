@@ -6,7 +6,7 @@ export const dynamic = 'force-dynamic'
 
 export default function StoreCartPage() {
   return (
-    <main className="lm-page">
+    <main className="lm-page checkout">
       <Script src="https://checkout.razorpay.com/v1/checkout.js" strategy="afterInteractive" />
       <div className="section-shell py-12 md:py-16">
         <Link href="/store" className="text-sm underline">← Continue shopping</Link>

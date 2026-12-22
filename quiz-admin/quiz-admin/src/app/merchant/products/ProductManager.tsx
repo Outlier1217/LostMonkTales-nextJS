@@ -1,5 +1,6 @@
 'use client'
 
+import { DeliveryEstimate } from '@/components/DeliveryEstimate'
 import Image from 'next/image'
 import { useCallback, useEffect, useState } from 'react'
 
@@ -153,7 +154,7 @@ export default function ProductManager() {
           <p className="lm-mono text-xs text-[#875017]">{item.status.replaceAll('_', ' ')}{item.live && item.status !== 'APPROVED' && ' · Previous version live'}</p>
           <h3 className="mt-2 text-lg font-semibold">{item.title}</h3>
           <p className="text-sm">{item.productType} · {item.category.replaceAll('_', ' ')} · ₹{Number(item.price).toFixed(2)}</p>
-          {item.productType === 'PHYSICAL' && <p className="text-xs">Delivery {item.deliveryMinDays}–{item.deliveryMaxDays} days · COD {item.codAvailable ? 'Yes' : 'No'}</p>}
+          {item.productType === 'PHYSICAL' && <p className="text-xs">Delivery <DeliveryEstimate deliveryMinDays={item.deliveryMinDays} deliveryMaxDays={item.deliveryMaxDays} /> · COD {item.codAvailable ? 'Yes' : 'No'}</p>}
           {item.fileSize != null && <p className="text-xs">{item.fileSize.toLocaleString()} bytes</p>}
           {item.rejectionReason && <p className="mt-3 text-sm text-red-800">Review feedback · {item.rejectionReason}</p>}
         </div>

@@ -1,3 +1,4 @@
+import { DeliveryEstimate } from '@/components/DeliveryEstimate'
 import { getSession } from '@/lib/auth'
 import { moderationQueue } from '@/lib/store/catalog'
 import { redirect } from 'next/navigation'
@@ -43,7 +44,7 @@ export default async function AdminDigitalProductsPage() {
           <p className="whitespace-pre-line">{p.downloadInfo}</p>
         </div> : <div className="space-y-1">
           <p>Stock {p.stock ?? '—'} · {p.weightGrams ?? '—'} g · {p.lengthMm ?? '—'} × {p.widthMm ?? '—'} × {p.heightMm ?? '—'} mm</p>
-          <p>Shipping {p.shippingCharge?.toFixed(2) ?? '—'} · {p.deliveryMinDays}–{p.deliveryMaxDays} days · COD {p.codAvailable ? 'Yes' : 'No'}</p>
+          <p>Shipping {p.shippingCharge?.toFixed(2) ?? '—'} · <DeliveryEstimate deliveryMinDays={p.deliveryMinDays} deliveryMaxDays={p.deliveryMaxDays} /> · COD {p.codAvailable ? 'Yes' : 'No'}</p>
           <p className="whitespace-pre-line">Returns · {p.returnInfo || 'Unspecified'}</p>
         </div>}
         {p.rejectionReason && <p className="text-red-300">Reason · {p.rejectionReason}</p>}
