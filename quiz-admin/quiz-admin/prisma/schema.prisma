@@ -648,6 +648,7 @@ model DigitalProduct {
 
 
 model DigitalProductOrder {
+  refunds Refund[]
   grant DownloadEntitlement?
   attempts          PaymentAttempt[]
   id                String                    @id @default(cuid())
@@ -720,6 +721,7 @@ model StoreOrder {
 }
 
 model StoreOrderItem {
+  refunds Refund[]
   expectedDeliveryAt DateTime?
   version Int @default(0)
   events OrderEvent[]
@@ -932,4 +934,52 @@ model DownloadActivity {
   updatedAt DateTime @updatedAt
 
   @@index([grantId, createdAt])
+}
+
+enum RefundStatus {
+  REQUESTED
+  RETURN_APPROVED
+  RECEIVED
+  APPROVED
+  PROCESSING
+  REJECTED
+  FAILED
+  SUCCESS
+}
+
+model Refund {
+  id              String               @id @default(cuid())
+  requestKey      String               @unique
+  itemId          String?
+  item            StoreOrderItem?      @relation(fields: [itemId], references: [id], onDelete: Restrict)
+  legacyOrderId   String?
+  legacyOrder     DigitalProductOrder? @relation(fields: [legacyOrderId], references: [id], onDelete: Restrict)
+  paymentId       String?
+  collectionRef   String?
+  gatewayId       String?              @unique
+  manualReference String?              @unique
+  amount          Decimal              @db.Decimal(12, 2)
+  currency        String
+  isReturn        Boolean
+  reason          String
+  status          RefundStatus         @default(REQUESTED)
+  events          RefundEvent[]
+  createdAt       DateTime             @default(now())
+  updatedAt       DateTime             @updatedAt
+
+  @@index([itemId, status])
+  @@index([legacyOrderId, status])
+  @@index([paymentId])
+}
+
+model RefundEvent {
+  id        String       @id @default(cuid())
+  refundId  String
+  refund    Refund       @relation(fields: [refundId], references: [id], onDelete: Restrict)
+  actor     String
+  status    RefundStatus
+  reason    String
+  createdAt DateTime     @default(now())
+
+  @@unique([refundId, status])
 }

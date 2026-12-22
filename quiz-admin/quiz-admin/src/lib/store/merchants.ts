@@ -1,3 +1,4 @@
+import { merchantSales } from './finance'
 import { prisma } from '@/lib/db'
 import type { Prisma } from '@prisma/client'
 
@@ -78,8 +79,6 @@ function webAddress(value: string) {
   }
 }
 
-type Sales = { currency: string; orders: number; paid: number; gross: string }
-
 export async function merchantOverview(userId: string) {
   const merchant = await prisma.merchant.findUnique({
     where: { userId, status: 'APPROVED' },
@@ -93,21 +92,7 @@ export async function merchantOverview(userId: string) {
   const merchantId = merchant.id
   const [products, sales, productUpdates, cartUpdates, legacyUpdates] = await Promise.all([
     prisma.digitalProduct.groupBy({ by: ['status'], where: { merchantId }, _count: true }),
-    // Group cart lines by order before counting. Never use the entire multi-seller total.
-    prisma.$queryRaw<Sales[]>`
-      WITH purchases AS (
-        SELECT o.currency, o."paymentStatus" = 'PAID' AS paid, SUM(i."lineTotal") AS amount
-        FROM store_order_items i JOIN store_orders o ON o.id = i."orderId"
-        WHERE i."merchantId" = ${merchantId}
-        GROUP BY o.id
-        UNION ALL
-        SELECT currency, status = 'PAID', amount
-        FROM digital_product_orders WHERE "merchantId" = ${merchantId}
-      )
-      SELECT currency, COUNT(*)::int AS orders, (COUNT(*) FILTER (WHERE paid))::int AS paid,
-        COALESCE(SUM(amount) FILTER (WHERE paid), 0.00)::text AS gross
-      FROM purchases GROUP BY currency ORDER BY currency
-    `,
+    merchantSales(merchantId),
     prisma.digitalProduct.findMany({ where: { merchantId }, take: 5, orderBy: { updatedAt: 'desc' },
       select: { title: true, status: true, updatedAt: true } }),
     prisma.storeOrderItem.findMany({ where: { merchantId }, take: 5, orderBy: { updatedAt: 'desc' },

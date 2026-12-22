@@ -1,3 +1,4 @@
+import { balances, requests } from './finance'
 import { Prisma } from '@prisma/client'
 import { getSession, getUserSession } from '@/lib/auth'
 import { prisma } from '@/lib/db'
@@ -50,7 +51,9 @@ export async function history(actor: { role: Role; id: string }, params: URLSear
   const legacyScope = admin ? Prisma.sql`TRUE` : merchant ? Prisma.sql`o."merchantId"=${id}` : Prisma.sql`o."userId"=${id}`
   // Only administrators need discrepancy scans. Keep them out of the customer and seller queries.
   const cartReview = admin ? Prisma.sql`(
-    o."captureReview"
+    EXISTS (SELECT 1 FROM "Refund" r JOIN store_order_items i ON r."itemId"=i.id
+      WHERE i."orderId"=o.id AND r.status NOT IN ('SUCCESS','REJECTED','FAILED'))
+    OR (o."captureReview" AND o."paymentStatus"<>'REFUNDED')
     OR (o.status='DELIVERED' AND o."paymentStatus"='COD_PENDING')
     OR (o."paymentStatus"='PAID' AND o."paymentMethod"='RAZORPAY' AND (
       o."razorpayPaymentId" IS NULL OR EXISTS (
@@ -64,7 +67,8 @@ export async function history(actor: { role: Role; id: string }, params: URLSear
       )
     ))
   )` : Prisma.sql`FALSE`
-  const legacyReview = admin ? Prisma.sql`status='PAID' AND (
+  const legacyReview = admin ? Prisma.sql`EXISTS (SELECT 1 FROM "Refund" r WHERE r."legacyOrderId"=o.id
+    AND r.status NOT IN ('SUCCESS','REJECTED','FAILED')) OR status='PAID' AND (
     "razorpayPaymentId" IS NULL OR NOT EXISTS (
       SELECT 1 FROM "DownloadEntitlement" g WHERE g."legacyOrderId"=o.id
       AND (SELECT outcome FROM "DownloadActivity" WHERE "grantId"=g.id AND outcome IN ('UNAVAILABLE','SENT')
@@ -87,7 +91,9 @@ export async function history(actor: { role: Role; id: string }, params: URLSear
   const recentActivity = { take: 5, orderBy: { createdAt: 'desc' }, select: { id: true, outcome: true, createdAt: true } } as const
   const orders = await Promise.all(page.map(async row => {
     const { id: purchaseId, createdAt } = row
-    const base = { id: purchaseId, createdAt, review: admin && row.review }
+    const refunds = merchant ? [] : await requests(row.source, purchaseId, admin)
+    const finance = role === 'store' ? [] : await balances(row.source, purchaseId, merchant ? id : undefined)
+    const base = { refunds, finance, id: purchaseId, createdAt, review: admin && row.review }
     if (row.source === 'legacy') {
       const [order] = await prisma.$queryRaw<Legacy[]>`
         SELECT o.id,p.title,m."storeName",o.status::text AS status,o.amount,o.currency,o."verifiedAt",

@@ -1,3 +1,4 @@
+import { refundWebhook } from '@/lib/store/refunds'
 import { verifyRazorpayWebhook } from '@/lib/razorpay'
 import { CheckoutError, digest, object, problem } from '@/lib/store/checkout'
 import { paymentDetails, processPayment } from '@/lib/store/payments'
@@ -16,6 +17,11 @@ export async function POST(request: Request) {
     try { event = JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(raw)) }
     catch { throw new CheckoutError('Malformed webhook.') }
     if (!object(event) || typeof event.event !== 'string') throw new CheckoutError('Invalid event.')
+    if (['refund.processed','refund.failed'].includes(event.event)) {
+      if (!object(event.payload) || !object(event.payload.refund)) throw new CheckoutError('Missing refund.')
+      await refundWebhook(event.event, event.payload.refund.entity)
+      return Response.json({ received: true })
+    }
     if (!['payment.captured', 'payment.failed', 'payment.authorized'].includes(event.event))
       return Response.json({ received: true })
     if (!object(event.payload) || !object(event.payload.payment)) throw new CheckoutError('Missing payment.')
