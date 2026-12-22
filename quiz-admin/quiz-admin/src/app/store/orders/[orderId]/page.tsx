@@ -1,3 +1,4 @@
+import { OrderTracking, stamp } from '@/components/OrderTracking'
 import Link from 'next/link'
 import { notFound, redirect } from 'next/navigation'
 import { getUserSession } from '@/lib/auth'
@@ -37,6 +38,7 @@ export default async function PurchasedProductPage({ params, searchParams }: Pro
           ) : result.kind === 'legacy' ? (
             <>
               <h1 className="lm-display mt-3 text-3xl">{result.order.title}</h1>
+              <p>{result.order.storeName} · {result.order.currency} {result.order.amount} · {stamp(result.order.createdAt)}</p>
               {result.order.status === 'PAID' ? (
                 <>
                   <p className="mt-4 text-sm text-emerald-700">Payment verified. Your digital product is ready.</p>
@@ -54,6 +56,7 @@ export default async function PurchasedProductPage({ params, searchParams }: Pro
           ) : (
             <CartOrder order={result.order} />
           )}
+          <Link href="/profile/orders" className="mt-6 block text-sm underline">All orders and downloads</Link>
           <Link href="/store" className="mt-6 block text-sm underline">Return to LM Store</Link>
         </div>
       </div>
@@ -78,6 +81,10 @@ function CartOrder({ order }: { order: Extract<Purchase, { kind: 'store' }>['ord
       {expired && <p>The stock hold expired. If you paid, wait for payment verification before ordering again.</p>}
       {order.paymentStatus === 'PENDING' && !expired && <p>Refresh this page after payment confirmation.</p>}
       {order.paymentStatus === 'FAILED' && <p>Payment failed. Check your payment status before retrying from the cart.</p>}
+      <p>Created {stamp(order.createdAt)}</p>
+      {order.paidAt && <p>Paid {stamp(order.paidAt)}</p>}
+      {order.recipientName && <p className="mt-3 text-sm">{[order.recipientName, order.recipientPhone, order.addressLine1,
+        order.addressLine2, order.city, order.state, order.postalCode, order.country].filter(Boolean).join(', ')}</p>}
       <ul className="my-5 divide-y border-y">
         {order.items.map(item => (
           <li key={item.id} className="flex flex-wrap justify-between gap-3 py-3">
@@ -86,13 +93,16 @@ function CartOrder({ order }: { order: Extract<Purchase, { kind: 'store' }>['ord
               <p className="text-sm">{item.productType === 'DIGITAL' ? 'Digital' : 'Physical'} · Qty {item.quantity}</p>
             </div>
             <span>{amount(item.lineTotal)}</span>
+            <OrderTracking role="store" orderId={order.id} item={item} cod={order.paymentMethod === 'COD'}
+              ready={!order.captureReview && ['PAID','COD_PENDING'].includes(order.paymentStatus) &&
+                !['PENDING','CANCELLED','FAILED','REFUNDED'].includes(order.status)} />
           </li>
         ))}
       </ul>
       {discount.gt(0) && <p>Discount included {amount(discount)}</p>}
       <p>Subtotal {amount(order.subtotal)}</p>
       <p>Shipping {amount(order.shippingFee)}</p>
-      <p className="font-semibold">Order total {amount(order.total)}</p>
+      <p className="font-semibold">Original order total {amount(order.total)}</p>
     </>
   )
 }

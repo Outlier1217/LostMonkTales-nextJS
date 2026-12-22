@@ -1,3 +1,4 @@
+import { addressFields, grantFields, lineFields } from './history'
 import { prisma } from '@/lib/db'
 
 export type OrderSource = 'store' | 'legacy'
@@ -10,19 +11,20 @@ export async function readCustomerOrder(userId: string, id: string, source?: Ord
     source === 'legacy' ? null : prisma.storeOrder.findFirst({
       where: { id, userId },
       select: {
+        ...addressFields, createdAt: true, paidAt: true,
         id: true, status: true, paymentMethod: true, paymentStatus: true,
         total: true, currency: true, subtotal: true, shippingFee: true, reservationUntil: true, captureReview: true,
         items: {
           orderBy: { id: 'asc' },
           select: {
-            id: true, title: true, productType: true, quantity: true, lineTotal: true, discountAmount: true,
+            ...lineFields, grant: { select: grantFields },
           },
         },
       },
     }),
-    source === 'store' ? [] : prisma.$queryRaw<{ id: string; title: string; status: string }[]>`
-      SELECT o.id, p.title, o.status::text AS status
-      FROM digital_product_orders o JOIN digital_products p ON p.id = o."productId"
+    source === 'store' ? [] : prisma.$queryRaw<{ id: string; title: string; status: string; storeName: string; amount: string; currency: string; createdAt: Date }[]>`
+      SELECT o.id, p.title, o.amount::text, o.currency, o."createdAt", m."storeName", o.status::text AS status
+      FROM digital_product_orders o JOIN merchants m ON m.id=o."merchantId" JOIN digital_products p ON p.id = o."productId"
       WHERE o.id = ${id} AND o."userId" = ${userId}
     `,
   ])

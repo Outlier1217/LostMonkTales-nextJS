@@ -41,6 +41,7 @@ export default async function MerchantDashboardPage() {
             </div>
             <h1 className="lm-display mt-3 break-words text-4xl md:text-5xl">{merchant.storeName}</h1>
           </div>
+          <Link className="font-semibold underline" href="/merchant/orders">Manage orders →</Link>
           <Link className="rounded-full bg-[#171310] px-6 py-3 text-sm font-semibold text-white" href="/merchant/products">Manage products →</Link>
         </header>
         <dl className="grid grid-cols-2 gap-3 md:grid-cols-4">

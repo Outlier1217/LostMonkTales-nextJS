@@ -1,3 +1,4 @@
+import { grantCart, grantLegacy } from './downloads'
 import { Prisma } from '@prisma/client'
 import { prisma } from '@/lib/db'
 import { CheckoutError, confirmStock, object } from './checkout'
@@ -77,6 +78,7 @@ export async function processPayment(payment: Payment, receipt?: Receipt, userId
     if (!cart) {
       await tx.digitalProductOrder.update({ where: { id: legacy.id },
         data: { status: 'PAID', razorpayPaymentId: paymentId, verifiedAt: new Date() } })
+      await grantLegacy(tx, legacy.id)
       return response('PAID')
     }
     // Historical orders predate stock holds. Never retroactively deduct their inventory.
@@ -90,6 +92,7 @@ export async function processPayment(payment: Payment, receipt?: Receipt, userId
       paymentStatus: 'PAID', status: captureReview ? 'PENDING' : 'CONFIRMED', captureReview,
       razorpayPaymentId: paymentId, paidAt: new Date(),
     } })
+    if (!captureReview) await grantCart(tx, cart.id)
     return response('PAID', captureReview)
   }, { timeout: 15000 })
 }

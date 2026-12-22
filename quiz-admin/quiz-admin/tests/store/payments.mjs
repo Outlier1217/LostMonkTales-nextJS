@@ -1,5 +1,5 @@
 import { createHmac, randomUUID } from 'node:crypto'
-import { writeFile } from 'node:fs/promises'
+import { writeFile, rename, symlink, unlink, truncate } from 'node:fs/promises'
 import path from 'node:path'
 import assert from 'node:assert/strict'
 import test from 'node:test'
@@ -177,5 +177,141 @@ test('LM Checkout with isolated Razorpay simulator', async t => {
       merchantId: seller.id, amount: 30, razorpayOrderId: 'order_' + randomUUID().replaceAll('-', '') } })
     await expect(await hook({ orderId: legacy.id, razorpayOrderId: legacy.razorpayOrderId, amount: 3000, currency: 'INR' }, 'captured'))
     assert.equal((await db.digitalProductOrder.findUniqueOrThrow({ where: { id: legacy.id } })).status, 'PAID')
+  })
+
+  const request = (route, cookie, data) => fetch(new URL(route, base), {
+    method: data ? 'POST' : 'GET', headers: { cookie, 'Content-Type': 'application/json' },
+    body: JSON.stringify(data), redirect: 'manual',
+  })
+  const admin = 'admin_session=' + await new SignJWT({ username: 'reviewer' })
+    .setProtectedHeader({ alg: 'HS256' }).setAudience('admin').setIssuedAt().setExpirationTime('1h')
+    .sign(new TextEncoder().encode(process.env.AUTH_SECRET))
+  const event = (line, version, status, fields = {}, cookie = other.cookie) =>
+    request('/api/merchant/orders/' + line.orderId + '/items/' + line.id + '/events', cookie,
+      { version, status, ...fields })
+  const shipping = { courierName: 'Carrier', trackingNumber: 'TRACK-123', expectedDeliveryAt: '2099-12-31' }
+  await t.test('split COD, role isolation, shipping timeline, failed delivery and collection', async () => {
+    const second = await customer()
+    const shop = await db.merchant.create({ data: { userId: second.id, storeName: 'Second shop',
+      businessName: 'Second shop', commissionRate: 5, storeSlug: randomUUID(), status: 'APPROVED' } })
+    const a = await physical(), b = await physical()
+    await db.digitalProduct.update({ where: { id: b.id }, data: { merchantId: shop.id, title: 'Second item' } })
+    const o = await expect(await create({ ...cod(a), items: [...cod(a).items, ...cod(b).items] }), 201)
+    const { items } = await orderRow(o)
+    const line = items.find(i => i.productId === a.id)
+    const sibling = items.find(i => i.productId === b.id)
+    const endpoint = '/api/merchant/orders/' + o.orderId
+    const scoped = await expect(await request(endpoint, other.cookie))
+    assert.equal(scoped.items.length, 1)
+    assert.equal(scoped.total, '95.5')
+    assert.ok(!JSON.stringify(scoped).includes('Second item'))
+    await expect(await request('/api/store/orders/' + o.orderId, second.cookie), 404)
+    await expect(await request('/api/admin/orders', buyer.cookie), 401)
+    await expect(await event(sibling, 0, 'ACCEPTED'), 404)
+    await expect(await event(line, 0, 'SHIPPED'), 409)
+    const race = await Promise.all([event(line, 0, 'ACCEPTED'), event(line, 0, 'ACCEPTED')])
+    assert.deepEqual(race.map(r => r.status).sort(), [200,409])
+    await expect(await event(line, 1, 'PROCESSING'))
+    await expect(await event(line, 2, 'PACKED'))
+    await expect(await event(line, 3, 'SHIPPED'), 400)
+    await expect(await event(line, 3, 'SHIPPED', shipping))
+    assert.equal((await orderRow(o)).status, 'PARTIALLY_SHIPPED')
+    await expect(await event(line, 4, 'OUT_FOR_DELIVERY'))
+    await expect(await event(line, 5, 'DELIVERY_FAILED', { reason: 'No answer' }))
+    await expect(await event(line, 6, 'OUT_FOR_DELIVERY'))
+    await expect(await event(line, 7, 'DELIVERED'))
+    await expect(await event(line, 8, 'COLLECTED', { reference: randomUUID() }))
+    assert.equal((await orderRow(o)).paymentStatus, 'COD_PENDING')
+    await expect(await event(sibling, 0, 'REJECTED', { reason: 'Damaged' }, second.cookie))
+    assert.equal((await orderRow(o)).paymentStatus, 'PAID')
+    assert.equal(await stock(b), 3)
+    const full = await expect(await request('/api/admin/orders/' + o.orderId, admin))
+    assert.equal(full.items.find(i => i.id === line.id).events.length, 9)
+    for (const [route, cookie] of [['/profile/orders',buyer.cookie], ['/merchant/orders',other.cookie],
+      ['/store/orders/' + o.orderId,buyer.cookie], ['/admin/orders',admin]]) {
+      const res = await request(route, cookie)
+      assert.equal(res.status, 200, route)
+      assert.match(await res.text(), /TRACK-123/)
+    }
+  })
+  await t.test('customer cancellation restores stock only once', async () => {
+    const product = await physical(1)
+    const o = await expect(await create(cod(product)), 201)
+    const cancel = cookie => request('/api/store/orders/' + o.orderId + '/cancel', cookie,
+      { itemId: line.id, version: 0, reason: 'Ordered in error' })
+    const [line] = (await orderRow(o)).items
+    await expect(await cancel(other.cookie), 404)
+    await expect(await cancel(buyer.cookie))
+    await expect(await cancel(buyer.cookie), 409)
+    assert.equal(await stock(product), 1)
+    assert.equal((await orderRow(o)).status, 'CANCELLED')
+  })
+  await t.test('mixed checkout pins purchased bytes and serializes the last download', async () => {
+    const printed = await physical()
+    const o = await expect(await create({ ...cart(printed), items: [...cart(printed).items, ...cart(digital).items] }))
+    const line = (await orderRow(o)).items.find(i => i.productType === 'DIGITAL')
+    const where = { itemId: line.id }
+    assert.equal(await db.downloadEntitlement.findUnique({ where }), null)
+    await db.digitalProduct.update({ where: { id: digital.id }, data: { storageKey: randomUUID() } })
+    await expect(await verify(callback(o)))
+    const grant = await db.downloadEntitlement.update({ where, data: { maxDownloads: 1 } })
+    const read = (cookie = buyer.cookie) => request('/api/store/downloads/' + grant.id, cookie)
+    const details = await expect(await request('/api/store/orders/' + o.orderId, buyer.cookie))
+    assert.ok(!JSON.stringify(details).includes(storageKey))
+    await expect(await read(other.cookie), 404)
+    await expect(await read(''), 401)
+    for (const data of [{ revokedAt: new Date() }, { revokedAt: null, expiresAt: new Date(0) }]) {
+      await db.downloadEntitlement.update({ where, data })
+      await expect(await read(), 403)
+    }
+    await db.downloadEntitlement.update({ where, data: { expiresAt: null, fileKey: 'wrong' } })
+    await expect(await read(), 404)
+    await db.downloadEntitlement.update({ where, data: { fileKey: storageKey } })
+    const filePath = path.join(process.env.LM_STORE_PRODUCT_STORAGE_DIR, storageKey)
+    await rename(filePath, filePath + '.backup')
+    try {
+      await expect(await read(), 503)
+      await symlink(filePath + '.backup', filePath)
+      try { await expect(await read(), 503) } finally { await unlink(filePath) }
+      const review = await expect(await request('/api/admin/orders/' + o.orderId + '?review=1', admin))
+      assert.equal(review.review, true)
+      assert.equal((await db.downloadEntitlement.findUnique({ where })).usedCount, 0)
+    } finally { await rename(filePath + '.backup', filePath) }
+    // Abort a sparse test file before it can fit in the socket buffer.
+    await truncate(filePath, 32 * 1024 * 1024)
+    try {
+      const transfer = await read()
+      assert.equal(transfer.status, 200)
+      await transfer.body.cancel()
+      for (let retry = 0; retry < 50; retry++) {
+        if (!(await db.downloadEntitlement.findUnique({ where })).usedCount) break
+        await new Promise(resolve => setTimeout(resolve, 50))
+      }
+      assert.equal(await db.downloadActivity.count({ where: { grantId: grant.id, outcome: 'INTERRUPTED' } }), 1)
+    } finally { await truncate(filePath, 7) }
+    const pair = await Promise.all([read(),read()])
+    assert.deepEqual(pair.map(r => r.status).sort(), [200,403])
+    const file = pair.find(r => r.ok)
+    assert.equal(file.headers.get('x-content-type-options'), 'nosniff')
+    assert.equal(await file.text(), 'fixture')
+    await db.storeOrder.update({ where: { id: o.orderId }, data: { paymentStatus: 'REFUNDED' } })
+    await expect(await read(), 404)
+    assert.equal((await db.downloadEntitlement.findUnique({ where })).usedCount, 1)
+  })
+  await t.test('history cursor crosses generations with equal timestamps and scoped access', async () => {
+    const account = await customer()
+    const createdAt = new Date()
+    await db.digitalProductOrder.createMany({ data: Array.from({ length: 16 }, () => ({
+      createdAt, userId: account.id, merchantId: seller.id, productId: digital.id, amount: 30,
+      razorpayOrderId: randomUUID(),
+    })) })
+    await db.storeOrder.create({ data: { userId: account.id, createdAt, subtotal: 30, total: 30, paymentMethod: 'RAZORPAY' } })
+    const first = await expect(await request('/api/store/orders', account.cookie))
+    assert.equal(first.orders.length, 15)
+    assert.equal(first.orders[0].source, 'store')
+    const last = await expect(await request('/api/store/orders?after=' + encodeURIComponent(first.next), account.cookie))
+    assert.equal(last.next, null)
+    assert.equal(new Set([...first.orders, ...last.orders].map(o => o.id)).size, 17)
+    await expect(await request('/api/store/orders/' + last.orders[0].id, buyer.cookie), 404)
   })
 })

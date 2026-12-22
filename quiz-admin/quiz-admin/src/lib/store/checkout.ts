@@ -128,6 +128,7 @@ export async function priceCart(tx: Tx, quantities: Map<string, number>, reserve
     shippingFee = shippingFee.plus(shippingAmount)
     discount = discount.plus(discountAmount)
     lines.push({
+      ...(p.productType === "DIGITAL" && { fileKey: p.storageKey, fileName: p.originalFileName, fileType: p.mimeType }),
       productId: p.id, merchantId: p.merchantId, productType: p.productType, category: p.category,
       title: p.title, coverImageUrl: p.coverImageUrl, deliveryMinDays: p.deliveryMinDays,
       deliveryMaxDays: p.deliveryMaxDays, codAvailable: p.codAvailable,
