@@ -1,0 +1,30 @@
+# Local Prisma ledger verification
+
+Each SHA-256 matches exactly one completed, non-rolled-back record on both copies. Statement counts flag files for review.
+
+| Migration | SHA-256 | CREATE | ALTER | INSERT/UPDATE/DELETE |
+|---|---|---:|---:|---:|
+| 20260620155421_add_blog | 46c1f242377f0587927a6bf32247c5a52a39ab672333896d843cc8866e9512a0 | 5 | 1 | 0 |
+| 20260621045417_add_art_store | b08425945a109341a9f119516f0c71f6c51e1acd940e60fbd5b3a45aa30567dd | 5 | 1 | 0 |
+| 20260914000000_add_blog_thumbnail | 205051c248d1ae14b9d1d17116c2cc14d77cbedbb354674c7ad78a37e41d18d7 | 0 | 1 | 0 |
+| 20260914010000_add_contact_messages | 238f424cde0f5f0fb90afb28bf1d2080d548effea44edbb82626cbe84d3e05ad | 2 | 0 | 0 |
+| 20260914020000_add_users | 41d0b5b2905102b80cdcfbf0667e8636277163127212d844b4230d6a8c4b1421 | 3 | 0 | 0 |
+| 20260916000000_add_profile_features | 89d41ec9b04c51e3afea49b73608a50a559832b9b46df4fd05a2413de21f5059 | 9 | 6 | 0 |
+| 20261029000000_add_courses | 9ec3198dcfd0fbb9fbc845dabb277b0c80d6a7674d22e25ecc92589c99bd2373 | 24 | 11 | 0 |
+| 20261030000000_add_about_page | c15a789df8ff967d7a539239c4659cd59fa52c0c50be4f23f3af0f5eb01ac3d8 | 3 | 1 | 0 |
+| 20261111000000_add_content_interactions | 3c518a81778bd2772a2ba81c620c7b1125e6baca8ee35534e7c1e50a0b47df17 | 8 | 4 | 0 |
+| 20261113000000_add_quiz_cover_image | 7ab389cbf556c79cbc6b21ba7e0148032b5128f004b662974c6db707325ee8e2 | 0 | 1 | 0 |
+| 20261113010000_add_quiz_blog_seo_metadata | 711413047d997fb662ee9f25f20a03b99514e581571f8f8b6d3b710ef94fe92e | 0 | 2 | 0 |
+| 20261114000000_add_quiz_featured | 410b82a081996f73355beb2b9f54f6b8a646d586add52c01d200c2943a5cc8c8 | 0 | 3 | 2 |
+| 20261114010000_add_portrait_descriptions | 7056196ec541cc97a373532e7099ea398c2acde62b422addc08c05e1100caf51 | 0 | 1 | 0 |
+| 20261114020000_restore_quiz_publication_status | 2ec669b91566cfe2b4f9e05a2eaae4f98559fca8c0f834fbe76618c9a65be424 | 0 | 2 | 0 |
+| 20261207000000_add_merchants | a10ca3ffbca0df32471ec9235a7d39e4086a6859a2ee7330452e73befda97bea | 7 | 1 | 0 |
+| 20261207010000_add_digital_products | 7953cdddef2a2053527bc2567c81200d3bee776184d77479fa0a31933e894d8a | 7 | 1 | 0 |
+| 20261207020000_lm_store_checkout | 045c8f90a97300946ceedb25f5c08c299af91c770764a9e2ce9541106f5c687b | 7 | 3 | 0 |
+| 20261217000000_expand_lm_store_physical_cart_orders | 83a9aaf421ae758b347ba361170257769b51161b46a095570811274a5cb5f00d | 15 | 19 | 2 |
+| 20261217010000_upgrade_existing_lm_store_merchants | 9200bd25d96c5e31702b21a159c1cf7703f94c6232e2c344278466e2602e0ac5 | 0 | 0 | 1 |
+| 20261218000000_merchant_applications | 0489393c67cdd5496ef26d8abb0250e177f18ebf8f4be49dbc567b6eec124291 | 4 | 3 | 2 |
+| 20261219000000_product_revisions | 5b2fcf1d1724c5b473aa8083b72d10ba0573b248d8f0e04f7ee5ece2965c667e | 4 | 3 | 0 |
+| 20261220000000_checkout_integrity | 4381b46321b976433607353f19e2a0e4176cd5eae1ad60adba9da4dbc6f20d19 | 6 | 5 | 0 |
+| 20261221000000_store_fulfillment | 779eceec04c9ef93fa6e80c8867e47bc307e09281ca5fc27e4c636f102571d09 | 9 | 13 | 3 |
+| 20261223000000_store_finance | 3a7ef5fd7ac5680c660ab50641db0e65a7f7e6b63cbe2000ff97ff29a4e336eb | 13 | 4 | 0 |
