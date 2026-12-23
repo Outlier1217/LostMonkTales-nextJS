@@ -1,0 +1,26 @@
+Store inventory 65 65 unreferenced on destination 0
+digital_products 34 references
+product_revisions 20 references
+store_order_items 40 references
+"DownloadEntitlement" 59 references
+gallery 78 references
+public 3 references
+cover 12 references
+"DownloadEntitlement" missing 2337ca332f6b0297 1
+"DownloadEntitlement" missing 8642ec32b390d42a 1
+"DownloadEntitlement" missing c905b09c4462fd72 1
+digital_products missing 064325bfdda1d620 1
+digital_products missing 1cdd1550afd08e23 1
+digital_products missing 2337ca332f6b0297 1
+digital_products missing 3a9013f6840f9e6f 1
+digital_products missing 8642ec32b390d42a 1
+digital_products missing 9444a8e4929488e7 1
+digital_products missing b754dc5d211479c9 1
+digital_products missing b78cbd724991b9bf 1
+digital_products missing c905b09c4462fd72 1
+digital_products missing d619cfbadbae4631 1
+digital_products missing dd74fc84be573de2 1
+digital_products missing fff874e6b9a6504c 1
+store_order_items missing 2337ca332f6b0297 2
+store_order_items missing 8642ec32b390d42a 2
+store_order_items missing c905b09c4462fd72 2
